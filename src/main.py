@@ -8,6 +8,7 @@ import numpy as np
 
 from ulos_extractor.grid import draw_chart, repeat_unit
 from ulos_extractor.kg import build_graph
+from ulos_extractor.lidi import find_manifest, load_manifest
 from ulos_extractor.pipeline import extract
 from ulos_extractor.preprocess import list_images
 
@@ -20,6 +21,7 @@ def parse_args():
     p.add_argument("--max-side", type=int, default=1024, help="resize sisi terpanjang (default: 1024)")
     p.add_argument("--no-crop", action="store_true", help="jangan crop latar belakang")
     p.add_argument("--no-rdf", action="store_true", help="lewati pembuatan knowledge graph")
+    p.add_argument("--manifest", type=Path, help="manifest.csv ditenun untuk identifikasi lidi (default: dicari otomatis)")
     return p.parse_args()
 
 
@@ -31,18 +33,25 @@ def main():
     if not images:
         sys.exit(f"tidak ada gambar di: {args.input}")
 
+    manifest = args.manifest or find_manifest(args.input.resolve())
+    lidi_map = load_manifest(manifest) if manifest else {}
+    if lidi_map:
+        print(f"manifest lidi: {manifest} ({len(lidi_map)} entri)")
+
     out_json = args.output / "json"
     out_vis = args.output / "zones"
     out_json.mkdir(parents=True, exist_ok=True)
     out_vis.mkdir(parents=True, exist_ok=True)
     out_grid = args.output / "grid"
     out_grid.mkdir(parents=True, exist_ok=True)
+    out_lidi = args.output / "lidi"
+    out_lidi.mkdir(parents=True, exist_ok=True)
 
     results, failed = [], []
     for i, path in enumerate(images, 1):
         print(f"[{i}/{len(images)}] {path.name}", end=" ... ", flush=True)
         try:
-            res, vis, grid = extract(path, args.max_side, args.colors, not args.no_crop)
+            res, vis, grid = extract(path, args.max_side, args.colors, not args.no_crop, lidi_map.get(path.stem))
         except Exception as e:
             print(f"gagal ({e})")
             failed.append(str(path))
@@ -60,9 +69,12 @@ def main():
             ok, buf = cv2.imencode(".png", draw_chart(cells, grid["palette"]))
             if ok:
                 buf.tofile(str(out_grid / f"{stem}_{suffix}.png"))
+        ok, buf = cv2.imencode(".png", grid["lidi_vis"])
+        if ok:
+            buf.tofile(str(out_lidi / f"{stem}_lidi.png"))
         results.append(res)
         top = res["global_features"]["color"]["dominant_colors"][0]
-        print(f"ok | grid={res['grid']['grid_cols']}x{res['grid']['grid_rows']} sel | zona={len(res['zones'])} | warna utama={top['name']} {top['hex']}")
+        print(f"ok | grid={res['grid']['grid_cols']}x{res['grid']['grid_rows']} sel | lidi={res['lidi']['n_unique_lidi']} ({res['lidi']['method']}) | zona={len(res['zones'])} | warna utama={top['name']} {top['hex']}")
 
     (args.output / "summary.json").write_text(json.dumps({
         "total": len(images), "success": len(results), "failed": failed,

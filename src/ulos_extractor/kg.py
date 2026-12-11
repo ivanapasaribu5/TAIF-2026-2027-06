@@ -98,13 +98,29 @@ def _add_grid(g: Graph, node: URIRef, grid: dict, base: str):
         g.add((n, ULOS.proportion, _lit(c["proportion"])))
 
 
+def _add_lidi(g: Graph, node: URIRef, lidi: dict, base: str):
+    lf = DATA[f"{base}_lidi"]
+    g.add((node, ULOS.hasLidiFeature, lf))
+    g.add((lf, RDF.type, ULOS.LidiFeature))
+    g.add((lf, ULOS.lidiMethod, _lit(lidi["method"])))
+    g.add((lf, ULOS.rowCount, _lit(lidi["n_rows"])))
+    g.add((lf, ULOS.uniqueLidiCount, _lit(lidi["n_unique_lidi"])))
+    g.add((lf, ULOS.isMirrored, _lit(lidi["mirror"])))
+    if len(lidi["sequence"]) <= 64:
+        g.add((lf, ULOS.lidiSequence, _lit(",".join(map(str, lidi["sequence"])))))
+    for k, prop in (("confidence", "matchConfidence"), ("match_rate", "matchRate"), ("algorithm", "generatorAlgorithm"),
+                    ("verified_render", "verifiedByRender"), ("exact_match", "matchesGeneratorLidi")):
+        if lidi.get(k) is not None:
+            g.add((lf, ULOS[prop], _lit(lidi[k])))
+
+
 def _schema(g: Graph):
     g.add((ULOS.UlosImage, RDF.type, RDFS.Class))
     g.add((ULOS.UlosImage, RDFS.subClassOf, PROV.Entity))
     g.add((ULOS.Zone, RDF.type, RDFS.Class))
     for cls in ZONE_CLASS.values():
         g.add((ULOS[cls], RDFS.subClassOf, ULOS.Zone))
-    for cls in ("DominantColor", "TextureFeature", "ShapeFeature", "GridFeature"):
+    for cls in ("DominantColor", "TextureFeature", "ShapeFeature", "GridFeature", "LidiFeature"):
         g.add((ULOS[cls], RDF.type, RDFS.Class))
     g.add((ULOS.FeatureExtraction, RDFS.subClassOf, PROV.Activity))
 
@@ -142,6 +158,7 @@ def build_graph(results: list[dict]) -> Graph:
         g.add((img, PROV.wasDerivedFrom, src))
         _add_features(g, img, r["global_features"], f"{base}_global")
         _add_grid(g, img, r["grid"], base)
+        _add_lidi(g, img, r["lidi"], base)
 
         for zname, z in r["zones"].items():
             zn = DATA[f"{base}_{zname}"]
