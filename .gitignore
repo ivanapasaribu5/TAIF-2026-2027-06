@@ -21,3 +21,9 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Extraction output
+output/
+
+# Dataset (lihat data/README.md)
+data/raw/
