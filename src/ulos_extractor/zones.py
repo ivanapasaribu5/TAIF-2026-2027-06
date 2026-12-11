@@ -1,21 +1,43 @@
 """segmentasi anatomi ulos berbasis zona.
 
 asumsi: gambar sudah diorientasikan vertikal (panjang kain atas-bawah).
-zona: rambu (jumbai) atas/bawah, ujung/kepala atas/bawah, pinggir kiri/kanan, badan.
-batas zona dicari dari perubahan terbesar pada profil warna-tekstur per baris/kolom;
-bila tidak ada perubahan yang cukup kuat, dipakai rasio bawaan.
+susunan dari luar ke dalam:
+
+    rambu_atas            (fringe)
+    ujung_atas            (end field)
+    pembatas_atas         (border)
+    sisi_kiri | pembatas_kiri | badan_tengah | pembatas_kanan | sisi_kanan
+    pembatas_bawah        (border)
+    ujung_bawah           (end field)
+    rambu_bawah           (fringe)
+
+batas zona dicari dari perubahan terbesar pada profil warna-tekstur per baris/kolom.
+zona yang tidak terdeteksi tetap dibuat dengan rasio bawaan dan ditandai method="estimated".
 """
 import cv2
 import numpy as np
 
-DEFAULT_RATIOS = {"ujung": 0.15, "pinggir": 0.08}
+DEFAULT_RATIOS = {"rambu": 0.03, "ujung": 0.15, "sisi": 0.08, "pembatas": 0.015}
 
-ZONE_COLORS = {
-    "rambu_atas": (200, 200, 0), "rambu_bawah": (200, 200, 0),
-    "ujung_atas": (0, 0, 255), "ujung_bawah": (0, 0, 255),
-    "pinggir_kiri": (0, 200, 0), "pinggir_kanan": (0, 200, 0),
-    "badan": (255, 0, 255),
+# jenis zona -> (label laporan, warna bgr)
+ZONE_TYPES = {
+    "badan_tengah": ("Badan tengah (Central Field)", (255, 0, 255)),
+    "sisi_kiri": ("Sisi kiri (Left Side Panel)", (0, 200, 0)),
+    "sisi_kanan": ("Sisi kanan (Right Side Panel)", (0, 150, 255)),
+    "pembatas": ("Batas/pembatas (Border)", (0, 0, 255)),
+    "ujung": ("Bagian ujung (End Field)", (255, 120, 0)),
+    "rambu": ("Rumbai (Fringe/Rambu)", (0, 220, 220)),
 }
+
+ZONE_ORDER = [
+    "rambu_atas", "ujung_atas", "pembatas_atas",
+    "sisi_kiri", "pembatas_kiri", "badan_tengah", "pembatas_kanan", "sisi_kanan",
+    "pembatas_bawah", "ujung_bawah", "rambu_bawah",
+]
+
+
+def zone_type(name: str) -> str:
+    return name if name in ZONE_TYPES else name.rsplit("_", 1)[0]
 
 
 def _profile(img_bgr: np.ndarray, axis: int) -> np.ndarray:
@@ -37,21 +59,37 @@ def _change_score(desc: np.ndarray, win: int) -> np.ndarray:
     return score
 
 
+def _threshold(score: np.ndarray) -> float:
+    pos = score[score > 0]
+    if not len(pos):
+        return np.inf
+    med = np.median(pos)
+    mad = np.median(np.abs(pos - med))
+    return med + 3 * max(mad, 1e-3)
+
+
 def _find_boundary(score: np.ndarray, lo: int, hi: int, prefer: str) -> int | None:
     if hi - lo < 3:
         return None
     seg = score[lo:hi]
-    med = np.median(score[score > 0]) if (score > 0).any() else 0
-    mad = np.median(np.abs(score[score > 0] - med)) if (score > 0).any() else 0
-    thr = med + 3 * max(mad, 1e-3)
-    cand = np.where(seg > thr)[0]
+    cand = np.where(seg > _threshold(score))[0]
     if not len(cand):
         return None
     # ambil puncak terkuat; bila setara, yang paling dekat ke badan
     best = seg[cand].max()
     strong = cand[seg[cand] >= 0.8 * best]
-    i = strong.max() if prefer == "inner_top" else strong.min()
+    i = strong.max() if prefer == "inner" else strong.min()
     return lo + int(i)
+
+
+def _border_width(score: np.ndarray, at: int, n: int, inward: int) -> int | None:
+    """lebar pembatas: pita perubahan kuat di batas zona, diukur ke arah badan (inward = +1/-1)."""
+    thr = max(_threshold(score), 0.5 * score[at])
+    lo, hi = max(2, int(n * 0.005)), max(3, int(n * 0.05))
+    k = 0
+    while 0 <= at + inward * (k + 1) < n and score[at + inward * (k + 1)] > thr and k < hi:
+        k += 1
+    return k if k >= lo else None
 
 
 def _fringe_extent(gray: np.ndarray, from_top: bool, max_ratio: float = 0.12) -> int:
@@ -77,51 +115,68 @@ def _fringe_extent(gray: np.ndarray, from_top: bool, max_ratio: float = 0.12) ->
 def segment_zones(img_bgr: np.ndarray) -> dict:
     h, w = img_bgr.shape[:2]
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
-    method = {}
+    m = {}
 
-    r_top = _fringe_extent(gray, True)
-    r_bot = _fringe_extent(gray, False)
+    def est(v, name):
+        m[name] = "detected" if v else "estimated"
+        return v
 
+    # rambu
+    r_top = est(_fringe_extent(gray, True), "rambu_atas") or max(2, int(h * DEFAULT_RATIOS["rambu"]))
+    r_bot = est(_fringe_extent(gray, False), "rambu_bawah") or max(2, int(h * DEFAULT_RATIOS["rambu"]))
+
+    # ujung: batas ujung -> badan
     row_score = _change_score(_profile(img_bgr, axis=1), max(3, h // 40))
-    top = _find_boundary(row_score, r_top + int(h * 0.04), int(h * 0.35), "inner_top")
-    bot = _find_boundary(row_score, int(h * 0.65), h - r_bot - int(h * 0.04), "inner_bottom")
-    method["ujung_atas"] = "detected" if top else "default_ratio"
-    method["ujung_bawah"] = "detected" if bot else "default_ratio"
-    top = top or r_top + int(h * DEFAULT_RATIOS["ujung"])
-    bot = bot or h - r_bot - int(h * DEFAULT_RATIOS["ujung"])
+    top = est(_find_boundary(row_score, r_top + int(h * 0.04), int(h * 0.35), "inner"), "ujung_atas") \
+        or r_top + int(h * DEFAULT_RATIOS["ujung"])
+    bot = est(_find_boundary(row_score, int(h * 0.65), h - r_bot - int(h * 0.04), "outer"), "ujung_bawah") \
+        or h - r_bot - int(h * DEFAULT_RATIOS["ujung"])
 
-    body = img_bgr[top:bot]
+    # pembatas horizontal: pita perubahan di batas ujung, ke arah badan
+    d_pb = max(2, int(h * DEFAULT_RATIOS["pembatas"]))
+    bt = est(_border_width(row_score, top, h, +1) if m["ujung_atas"] == "detected" else None, "pembatas_atas") or d_pb
+    bb = est(_border_width(row_score, bot, h, -1) if m["ujung_bawah"] == "detected" else None, "pembatas_bawah") or d_pb
+    y0, y1 = top + bt, bot - bb
+
+    # sisi kiri/kanan dalam rentang badan
+    body = img_bgr[y0:y1]
     col_score = _change_score(_profile(body, axis=0), max(3, w // 40))
-    left = _find_boundary(col_score, int(w * 0.02), int(w * 0.25), "inner_top")
-    right = _find_boundary(col_score, int(w * 0.75), int(w * 0.98), "inner_bottom")
-    method["pinggir_kiri"] = "detected" if left else "default_ratio"
-    method["pinggir_kanan"] = "detected" if right else "default_ratio"
-    method["badan"] = "residual"
-    left = left or int(w * DEFAULT_RATIOS["pinggir"])
-    right = right or w - int(w * DEFAULT_RATIOS["pinggir"])
+    left = est(_find_boundary(col_score, int(w * 0.02), int(w * 0.25), "inner"), "sisi_kiri") \
+        or int(w * DEFAULT_RATIOS["sisi"])
+    right = est(_find_boundary(col_score, int(w * 0.75), int(w * 0.98), "outer"), "sisi_kanan") \
+        or w - int(w * DEFAULT_RATIOS["sisi"])
+
+    d_pv = max(2, int(w * DEFAULT_RATIOS["pembatas"]))
+    bl = est(_border_width(col_score, left, w, +1) if m["sisi_kiri"] == "detected" else None, "pembatas_kiri") or d_pv
+    br = est(_border_width(col_score, right, w, -1) if m["sisi_kanan"] == "detected" else None, "pembatas_kanan") or d_pv
+    m["badan_tengah"] = "residual"
 
     boxes = {
+        "rambu_atas": (0, 0, w, r_top),
         "ujung_atas": (0, r_top, w, top - r_top),
+        "pembatas_atas": (0, top, w, bt),
+        "sisi_kiri": (0, y0, left, y1 - y0),
+        "pembatas_kiri": (left, y0, bl, y1 - y0),
+        "badan_tengah": (left + bl, y0, right - br - left - bl, y1 - y0),
+        "pembatas_kanan": (right - br, y0, br, y1 - y0),
+        "sisi_kanan": (right, y0, w - right, y1 - y0),
+        "pembatas_bawah": (0, bot - bb, w, bb),
         "ujung_bawah": (0, bot, w, h - r_bot - bot),
-        "pinggir_kiri": (0, top, left, bot - top),
-        "pinggir_kanan": (right, top, w - right, bot - top),
-        "badan": (left, top, right - left, bot - top),
+        "rambu_bawah": (0, h - r_bot, w, r_bot),
     }
-    if r_top:
-        boxes["rambu_atas"] = (0, 0, w, r_top)
-        method["rambu_atas"] = "detected"
-    if r_bot:
-        boxes["rambu_bawah"] = (0, h - r_bot, w, r_bot)
-        method["rambu_bawah"] = "detected"
 
     zones = {}
-    for name, (x, y, bw, bh) in boxes.items():
-        if bw <= 2 or bh <= 2:
+    for name in ZONE_ORDER:
+        x, y, bw, bh = boxes[name]
+        if bw < 1 or bh < 1:
             continue
+        t = zone_type(name)
         zones[name] = {
+            "type": t,
+            "label": ZONE_TYPES[t][0],
             "bbox": [int(x), int(y), int(bw), int(bh)],
             "area_ratio": round(bw * bh / (w * h), 4),
-            "method": method[name],
+            "method": m[name],
         }
     return zones
 
@@ -131,17 +186,52 @@ def crop_zone(img: np.ndarray, zone: dict) -> np.ndarray:
     return img[y:y + h, x:x + w]
 
 
+def _text(img, s, org, scale, color, thick=1):
+    cv2.putText(img, s, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), thick + 2, cv2.LINE_AA)
+    cv2.putText(img, s, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thick, cv2.LINE_AA)
+
+
 def draw_zones(img_bgr: np.ndarray, zones: dict) -> np.ndarray:
-    vis = img_bgr.copy()
+    """overlay warna per jenis zona + nomor di gambar, legenda di kanan."""
+    h, w = img_bgr.shape[:2]
     overlay = img_bgr.copy()
+    vis = img_bgr.copy()
     for name, z in zones.items():
-        x, y, w, h = z["bbox"]
-        color = ZONE_COLORS.get(name, (255, 255, 255))
-        cv2.rectangle(overlay, (x, y), (x + w, y + h), color, -1)
-        cv2.rectangle(vis, (x, y), (x + w - 1, y + h - 1), color, 2)
-    vis = cv2.addWeighted(overlay, 0.25, vis, 0.75, 0)
+        x, y, bw, bh = z["bbox"]
+        color = ZONE_TYPES[z["type"]][1]
+        cv2.rectangle(overlay, (x, y), (x + bw - 1, y + bh - 1), color, -1)
+    vis = cv2.addWeighted(overlay, 0.35, vis, 0.65, 0)
     for name, z in zones.items():
-        x, y, _, _ = z["bbox"]
-        cv2.putText(vis, name, (x + 4, y + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 0, 0), 3)
-        cv2.putText(vis, name, (x + 4, y + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1)
-    return vis
+        x, y, bw, bh = z["bbox"]
+        color = ZONE_TYPES[z["type"]][1]
+        style = 2 if z["method"] != "estimated" else 1
+        cv2.rectangle(vis, (x, y), (x + bw - 1, y + bh - 1), color, style)
+
+    names = list(zones)
+    for i, name in enumerate(names, 1):
+        x, y, bw, bh = zones[name]["bbox"]
+        cx, cy = x + bw // 2, y + bh // 2
+        _text(vis, str(i), (cx - 6, cy + 6), 0.5, (0, 0, 0), 1)
+
+    # legenda
+    lw, lh = 420, 26
+    legend = np.full((max(h, 70 + lh * (len(names) + len(ZONE_TYPES) + 2)), lw, 3), 255, np.uint8)
+    _text(legend, "Zona (nomor di gambar)", (10, 24), 0.55, (0, 0, 0), 2)
+    yy = 50
+    for i, name in enumerate(names, 1):
+        z = zones[name]
+        cv2.rectangle(legend, (10, yy - 14), (28, yy + 2), ZONE_TYPES[z["type"]][1], -1)
+        tag = "" if z["method"] in ("detected", "residual") else " (estimasi)"
+        _text(legend, f"{i}. {name}{tag}", (36, yy), 0.45, (0, 0, 0))
+        yy += lh
+    yy += 10
+    _text(legend, "Jenis zona", (10, yy), 0.55, (0, 0, 0), 2)
+    yy += lh
+    for t, (label, color) in ZONE_TYPES.items():
+        cv2.rectangle(legend, (10, yy - 14), (28, yy + 2), color, -1)
+        _text(legend, label, (36, yy), 0.45, (0, 0, 0))
+        yy += lh
+    _text(legend, "garis tipis = estimasi (tidak terdeteksi)", (10, yy + 6), 0.4, (90, 90, 90))
+
+    vis = np.pad(vis, ((0, legend.shape[0] - h), (0, 0), (0, 0)), constant_values=255)
+    return np.hstack([vis, legend])

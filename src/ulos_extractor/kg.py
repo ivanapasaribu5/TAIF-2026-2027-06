@@ -7,11 +7,18 @@ from rdflib.namespace import PROV
 ULOS = Namespace("http://del.ac.id/ditenun/ulos#")
 DATA = Namespace("http://del.ac.id/ditenun/data/")
 
+# jenis zona -> kelas induk; nama zona -> kelas spesifik (subclass dari kelas induk)
+ZONE_TYPE_CLASS = {
+    "badan_tengah": "BadanTengah", "sisi_kiri": "SisiKiri", "sisi_kanan": "SisiKanan",
+    "pembatas": "Pembatas", "ujung": "Ujung", "rambu": "Rambu",
+}
 ZONE_CLASS = {
     "rambu_atas": "RambuAtas", "rambu_bawah": "RambuBawah",
     "ujung_atas": "UjungAtas", "ujung_bawah": "UjungBawah",
-    "pinggir_kiri": "PinggirKiri", "pinggir_kanan": "PinggirKanan",
-    "badan": "Badan",
+    "pembatas_atas": "PembatasAtas", "pembatas_bawah": "PembatasBawah",
+    "pembatas_kiri": "PembatasKiri", "pembatas_kanan": "PembatasKanan",
+    "sisi_kiri": "SisiKiri", "sisi_kanan": "SisiKanan",
+    "badan_tengah": "BadanTengah",
 }
 
 
@@ -118,8 +125,14 @@ def _schema(g: Graph):
     g.add((ULOS.UlosImage, RDF.type, RDFS.Class))
     g.add((ULOS.UlosImage, RDFS.subClassOf, PROV.Entity))
     g.add((ULOS.Zone, RDF.type, RDFS.Class))
-    for cls in ZONE_CLASS.values():
+    from .zones import ZONE_TYPES, zone_type
+    for t, cls in ZONE_TYPE_CLASS.items():
         g.add((ULOS[cls], RDFS.subClassOf, ULOS.Zone))
+        g.add((ULOS[cls], RDFS.label, Literal(ZONE_TYPES[t][0])))
+    for name, cls in ZONE_CLASS.items():
+        parent = ZONE_TYPE_CLASS[zone_type(name)]
+        if cls != parent:
+            g.add((ULOS[cls], RDFS.subClassOf, ULOS[parent]))
     for cls in ("DominantColor", "TextureFeature", "ShapeFeature", "GridFeature", "LidiFeature"):
         g.add((ULOS[cls], RDF.type, RDFS.Class))
     g.add((ULOS.FeatureExtraction, RDFS.subClassOf, PROV.Activity))
@@ -166,6 +179,7 @@ def build_graph(results: list[dict]) -> Graph:
             g.add((zn, RDF.type, ULOS[ZONE_CLASS[zname]]))
             g.add((zn, ULOS.areaRatio, _lit(z["area_ratio"])))
             g.add((zn, ULOS.detectionMethod, _lit(z["method"])))
+            g.add((zn, RDFS.label, _lit(z["label"])))
             x, y, w, h = z["bbox"]
             for k, v in zip(("bboxX", "bboxY", "bboxWidth", "bboxHeight"), (x, y, w, h)):
                 g.add((zn, ULOS[k], _lit(v)))

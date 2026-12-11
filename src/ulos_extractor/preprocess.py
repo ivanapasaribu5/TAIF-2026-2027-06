@@ -35,29 +35,52 @@ def resize_max(img: np.ndarray, max_side: int) -> np.ndarray:
     return cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
 
 
+def _margin(content: np.ndarray, min_len: int) -> int:
+    """lebar margin dari tepi: [garis bingkai tipis] + latar polos >= min_len. 0 jika tidak ada."""
+    n = len(content)
+    i = 0
+    while i < n and content[i]:
+        i += 1
+    if i >= min_len:  # kain langsung menempel di tepi
+        return 0
+    j = i
+    while j < n and not content[j]:
+        j += 1
+    return j if j - i >= min_len and j < n else 0
+
+
+def _edge_trim(content: np.ndarray, min_margin: float = 0.03) -> tuple[int, int]:
+    n = len(content)
+    min_len = max(3, int(n * min_margin))
+    return _margin(content, min_len), n - _margin(content[::-1], min_len)
+
+
 def crop_foreground(img: np.ndarray, tol: float = 18.0) -> tuple[np.ndarray, tuple[int, int, int, int]]:
-    """crop kain dari latar yang seragam (foto/scan). kembalikan (crop, bbox x,y,w,h)."""
+    """crop kain dari latar seragam (foto/scan/margin gambar desain). kembalikan (crop, bbox x,y,w,h).
+
+    latar = warna paling sering di tepi gambar. kolom/baris kain = yang sebagian besar bukan latar;
+    hanya margin di tepi yang dibuang, bagian polos di tengah kain tidak.
+    """
     h, w = img.shape[:2]
+    full = (0, 0, w, h)
     b = max(2, min(h, w) // 50)
     border = np.concatenate([
         img[:b].reshape(-1, 3), img[-b:].reshape(-1, 3),
         img[:, :b].reshape(-1, 3), img[:, -b:].reshape(-1, 3),
-    ]).astype(np.float32)
-    full = (0, 0, w, h)
-    # latar tidak seragam -> anggap gambar sudah berupa kain penuh
-    if border.std(axis=0).mean() > tol:
+    ])
+    q = border // 16
+    keys, inv, counts = np.unique(q, axis=0, return_inverse=True, return_counts=True)
+    bg = border[inv.ravel() == counts.argmax()].astype(np.float32).mean(axis=0)
+    is_bg = np.linalg.norm(img.astype(np.float32) - bg, axis=2) < tol * 2
+
+    # baris/kolom polos = >= 99% latar
+    x0, x1 = _edge_trim(is_bg.mean(axis=0) < 0.99)
+    y0, y1 = _edge_trim(is_bg[:, x0:x1].mean(axis=1) < 0.99)
+    cw, ch = x1 - x0, y1 - y0
+    # hampir seluruh gambar = kain, atau sisa terlalu kecil -> jangan crop
+    if cw * ch < 0.2 * w * h or (cw >= 0.97 * w and ch >= 0.97 * h):
         return img, full
-    bg = np.median(border, axis=0)
-    dist = np.linalg.norm(img.astype(np.float32) - bg, axis=2)
-    mask = (dist > tol * 2).astype(np.uint8) * 255
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    if not contours:
-        return img, full
-    x, y, cw, ch = cv2.boundingRect(max(contours, key=cv2.contourArea))
-    if cw * ch < 0.2 * w * h:
-        return img, full
-    return img[y:y + ch, x:x + cw], (x, y, cw, ch)
+    return img[y0:y1, x0:x1], (x0, y0, cw, ch)
 
 
 def orient_vertical(img: np.ndarray) -> tuple[np.ndarray, bool]:

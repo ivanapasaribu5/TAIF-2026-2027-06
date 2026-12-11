@@ -302,11 +302,13 @@ def draw_match(src: np.ndarray, out: np.ndarray, res: dict) -> np.ndarray:
     ], f"Lidi sumber: {res['source_image']} ({w}x{len(src)}), {len(used)} dari {len(src)} dipakai")
     exp = res.get("expected") or [None] * len(out)
     bottom = panel(out, [
-        (k, _lidi_color(k), f"baris {i + 1}: L{k}  d={d}" + (f" (m:L{e})" if e and e != k else ""))
-        for i, (k, d, e) in enumerate(zip(res["sequence"], res["row_hamming"], exp))
+        (k, _lidi_color(k), f"baris {i + 1}: " + "=".join(f"L{x}" for x in eq) + f"  d={d}"
+         + (f" (ditenun:L{e})" if e and e not in eq else ""))
+        for i, (k, d, e, eq) in enumerate(zip(res["sequence"], res["row_hamming"], exp, res["equivalent_lidi"]))
     ], "Hasil: urutan " + ",".join(map(str, res["sequence"]))
        + (" | terverifikasi render ulang" if res.get("verified_render") else f" | confidence {res['confidence']}")
-       + (f" | cocok manifest: {'ya' if res.get('exact_match') else 'tidak'}" if "exact_match" in res else ""))
+       + (f" | ditenun: {','.join(map(str, res['expected']))} -> {'SAMA' if res.get('exact_match') else 'BEDA'}"
+          if "exact_match" in res else ""))
     width = max(top.shape[1], bottom.shape[1])
     pad_w = lambda im: np.pad(im, ((0, 0), (0, width - im.shape[1]), (0, 0)), constant_values=255)
     return np.vstack([pad_w(top), np.full((6, width, 3), 120, np.uint8), pad_w(bottom)])
