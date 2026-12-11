@@ -1,6 +1,6 @@
 # Dataset DiTenun
 
-Dataset tidak di-commit (`data/raw/` ada di `.gitignore`) karena ukurannya ~1,4 GB dan merupakan milik proyek DiTenun (IT Del).
+Hanya `motif_asli/` (94 gambar, ~4 MB) yang di-commit, sesuai dataset di dokumen TA. D1 lidi dan D2 pewarnaan (~1,4 GB) tetap di `.gitignore`; ambil dari repo DiTenun (IT Del) bila perlu.
 
 ## Sumber
 

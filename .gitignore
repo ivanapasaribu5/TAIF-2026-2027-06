@@ -26,4 +26,7 @@ Thumbs.db
 output/
 
 # Dataset (lihat data/README.md)
-data/raw/
+data/raw/*
+!data/raw/ditenun/
+data/raw/ditenun/*
+!data/raw/ditenun/motif_asli/
