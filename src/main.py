@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 
 from ulos_extractor.grid import draw_chart, repeat_unit
+from ulos_extractor.zones import draw_zones
 from ulos_extractor.kg import build_graph
 from ulos_extractor.lidi import find_manifest, load_manifest
 from ulos_extractor.pipeline import extract
@@ -69,6 +70,13 @@ def main():
             ok, buf = cv2.imencode(".png", draw_chart(cells, grid["palette"]))
             if ok:
                 buf.tofile(str(out_grid / f"{stem}_{suffix}.png"))
+        # zona langsung di atas kristik
+        chart = draw_chart(grid["cells"], grid["palette"])
+        cell = chart.shape[1] // grid["cells"].shape[1]
+        cz = {n: {**z, "bbox": [v * cell for v in z["cells_bbox"]]} for n, z in res["zones"].items()}
+        ok, buf = cv2.imencode(".png", draw_zones(chart, cz, alpha=0.25))
+        if ok:
+            buf.tofile(str(out_grid / f"{stem}_kristik_zona.png"))
         ok, buf = cv2.imencode(".png", grid["lidi_vis"])
         if ok:
             buf.tofile(str(out_lidi / f"{stem}_lidi.png"))

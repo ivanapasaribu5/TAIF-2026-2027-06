@@ -21,6 +21,20 @@ def region_features(img: np.ndarray, k_colors: int) -> dict:
     }
 
 
+def zones_to_cells(zones: dict, crop_bbox, rotated: bool, proc_w: int, base_hw, grid_shape) -> None:
+    """bbox zona (koordinat gambar olahan) -> bbox sel kristik [kolom, baris, lebar, tinggi], orientasi asli."""
+    bh, bw = base_hw
+    gr, gc = grid_shape
+    for z in zones.values():
+        x, y, w, h = z["bbox"]
+        if rotated:  # balik rotasi 90 searah jarum jam
+            x, y, w, h = y, proc_w - x - w, h, w
+        x, y = x + crop_bbox[0], y + crop_bbox[1]
+        c0, c1 = round(x / bw * gc), round((x + w) / bw * gc)
+        r0, r1 = round(y / bh * gr), round((y + h) / bh * gr)
+        z["cells_bbox"] = [int(c0), int(r0), int(max(c1 - c0, 1)), int(max(r1 - r0, 1))]
+
+
 def extract(path: Path, max_side: int = 1024, k_colors: int = 5, crop: bool = True,
             lidi_info: dict | None = None) -> tuple[dict, np.ndarray, dict]:
     started = datetime.now(timezone.utc)
@@ -30,6 +44,7 @@ def extract(path: Path, max_side: int = 1024, k_colors: int = 5, crop: bool = Tr
     grid, cells, palette = grid_features(raw)
     lidi, lidi_vis = lidi_features(raw, binarize(palette[cells]), lidi_info, path)
     img = resize_max(raw, max_side)
+    base_hw = img.shape[:2]
     bbox = (0, 0, img.shape[1], img.shape[0])
     if crop:
         img, bbox = crop_foreground(img)
@@ -39,6 +54,7 @@ def extract(path: Path, max_side: int = 1024, k_colors: int = 5, crop: bool = Tr
     zones = segment_zones(img)
     for z in zones.values():
         z["features"] = region_features(crop_zone(img, z), k_colors)
+    zones_to_cells(zones, bbox, rotated, w, base_hw, cells.shape)
 
     result = {
         "image": {

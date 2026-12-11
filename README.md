@@ -64,6 +64,6 @@ Untuk seluruh gambar (resolusi asli):
 - `output/json/<nama>.json` fitur per gambar
 - `output/zones/<nama>_zones.png` visualisasi segmentasi zona
 - `output/grid/<nama>_cells.csv` matriks indeks warna per sel
-- `output/grid/<nama>_kristik.png` pola kristik penuh, `<nama>_kristik_unit.png` satu unit ulang (jika ada)
+- `output/grid/<nama>_kristik.png` pola kristik penuh, `<nama>_kristik_unit.png` satu unit ulang (jika ada), `<nama>_kristik_zona.png` kristik dengan pembagian zona (bbox per sel ada di json `zones.*.cells_bbox`)
 - `output/ulos_features.ttl` knowledge graph (RDF Turtle, PROV-O)
 - `output/summary.json` ringkasan proses

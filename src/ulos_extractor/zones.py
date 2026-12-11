@@ -191,47 +191,48 @@ def _text(img, s, org, scale, color, thick=1):
     cv2.putText(img, s, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thick, cv2.LINE_AA)
 
 
-def draw_zones(img_bgr: np.ndarray, zones: dict) -> np.ndarray:
+def draw_zones(img_bgr: np.ndarray, zones: dict, alpha: float = 0.35) -> np.ndarray:
     """overlay warna per jenis zona + nomor di gambar, legenda di kanan."""
     h, w = img_bgr.shape[:2]
+    f = max(1, round(max(h, w) / 1500))  # skala teks/garis untuk gambar besar (kristik)
     overlay = img_bgr.copy()
     vis = img_bgr.copy()
     for name, z in zones.items():
         x, y, bw, bh = z["bbox"]
         color = ZONE_TYPES[z["type"]][1]
         cv2.rectangle(overlay, (x, y), (x + bw - 1, y + bh - 1), color, -1)
-    vis = cv2.addWeighted(overlay, 0.35, vis, 0.65, 0)
+    vis = cv2.addWeighted(overlay, alpha, vis, 1 - alpha, 0)
     for name, z in zones.items():
         x, y, bw, bh = z["bbox"]
         color = ZONE_TYPES[z["type"]][1]
-        style = 2 if z["method"] != "estimated" else 1
+        style = (2 if z["method"] != "estimated" else 1) * f
         cv2.rectangle(vis, (x, y), (x + bw - 1, y + bh - 1), color, style)
 
     names = list(zones)
     for i, name in enumerate(names, 1):
         x, y, bw, bh = zones[name]["bbox"]
         cx, cy = x + bw // 2, y + bh // 2
-        _text(vis, str(i), (cx - 6, cy + 6), 0.5, (0, 0, 0), 1)
+        _text(vis, str(i), (cx - 6 * f, cy + 6 * f), 0.5 * f, (0, 0, 0), f)
 
     # legenda
-    lw, lh = 420, 26
-    legend = np.full((max(h, 70 + lh * (len(names) + len(ZONE_TYPES) + 2)), lw, 3), 255, np.uint8)
-    _text(legend, "Zona (nomor di gambar)", (10, 24), 0.55, (0, 0, 0), 2)
-    yy = 50
+    lw, lh = 420 * f, 26 * f
+    legend = np.full((max(h, 70 * f + lh * (len(names) + len(ZONE_TYPES) + 2)), lw, 3), 255, np.uint8)
+    _text(legend, "Zona (nomor di gambar)", (10 * f, 24 * f), 0.55 * f, (0, 0, 0), 2 * f)
+    yy = 50 * f
     for i, name in enumerate(names, 1):
         z = zones[name]
-        cv2.rectangle(legend, (10, yy - 14), (28, yy + 2), ZONE_TYPES[z["type"]][1], -1)
+        cv2.rectangle(legend, (10 * f, yy - 14 * f), (28 * f, yy + 2 * f), ZONE_TYPES[z["type"]][1], -1)
         tag = "" if z["method"] in ("detected", "residual") else " (estimasi)"
-        _text(legend, f"{i}. {name}{tag}", (36, yy), 0.45, (0, 0, 0))
+        _text(legend, f"{i}. {name}{tag}", (36 * f, yy), 0.45 * f, (0, 0, 0), f)
         yy += lh
-    yy += 10
-    _text(legend, "Jenis zona", (10, yy), 0.55, (0, 0, 0), 2)
+    yy += 10 * f
+    _text(legend, "Jenis zona", (10 * f, yy), 0.55 * f, (0, 0, 0), 2 * f)
     yy += lh
     for t, (label, color) in ZONE_TYPES.items():
-        cv2.rectangle(legend, (10, yy - 14), (28, yy + 2), color, -1)
-        _text(legend, label, (36, yy), 0.45, (0, 0, 0))
+        cv2.rectangle(legend, (10 * f, yy - 14 * f), (28 * f, yy + 2 * f), color, -1)
+        _text(legend, label, (36 * f, yy), 0.45 * f, (0, 0, 0), f)
         yy += lh
-    _text(legend, "garis tipis = estimasi (tidak terdeteksi)", (10, yy + 6), 0.4, (90, 90, 90))
+    _text(legend, "garis tipis = estimasi (tidak terdeteksi)", (10 * f, yy + 6 * f), 0.4 * f, (90, 90, 90), f)
 
     vis = np.pad(vis, ((0, legend.shape[0] - h), (0, 0), (0, 0)), constant_values=255)
     return np.hstack([vis, legend])
