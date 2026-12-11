@@ -1,0 +1,1698 @@
+{
+  "image": {
+    "file": "ID119_sesudah_ACO_unit_motif.png",
+    "path": "C:\\Users\\IVANA\\OneDrive\\Documents\\Tugas-Akhir-1\\ModulLidi-Tingkat-akhir\\sampel_advisor\\1_modul_lidi\\ID119_sesudah_ACO_unit_motif.png",
+    "original_size": [
+      900,
+      120
+    ],
+    "processed_size": [
+      120,
+      900
+    ],
+    "foreground_bbox": [
+      0,
+      0,
+      900,
+      120
+    ],
+    "rotated_90": true
+  },
+  "global_features": {
+    "color": {
+      "dominant_colors": [
+        {
+          "rgb": [
+            0,
+            0,
+            0
+          ],
+          "hex": "#000000",
+          "proportion": 0.6447,
+          "name": "hitam"
+        },
+        {
+          "rgb": [
+            255,
+            255,
+            255
+          ],
+          "hex": "#ffffff",
+          "proportion": 0.3553,
+          "name": "putih"
+        }
+      ],
+      "color_name_distribution": {
+        "hitam": 0.6447,
+        "putih": 0.3553
+      },
+      "hue_histogram_18": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hsv_mean": [
+        0.0,
+        0.0,
+        89.25
+      ],
+      "hsv_std": [
+        0.0,
+        0.0,
+        121.63
+      ],
+      "lab_mean": [
+        35.0,
+        0.0,
+        0.0
+      ],
+      "colorfulness": 0.0
+    },
+    "texture": {
+      "glcm": {
+        "contrast": 109.74721,
+        "contrast_by_angle": [
+          93.17307,
+          122.67426,
+          100.46724,
+          122.67426
+        ],
+        "dissimilarity": 4.38963,
+        "dissimilarity_by_angle": [
+          3.56574,
+          4.99898,
+          3.99482,
+          4.99898
+        ],
+        "homogeneity": 0.7847,
+        "homogeneity_by_angle": [
+          0.83771,
+          0.74957,
+          0.80196,
+          0.74957
+        ],
+        "energy": 0.58377,
+        "energy_by_angle": [
+          0.60249,
+          0.57024,
+          0.59214,
+          0.57024
+        ],
+        "correlation": 0.72796,
+        "correlation_by_angle": [
+          0.76859,
+          0.69583,
+          0.75157,
+          0.69583
+        ],
+        "asm": 0.34213,
+        "asm_by_angle": [
+          0.36425,
+          0.32603,
+          0.35221,
+          0.32603
+        ],
+        "entropy": 2.88549
+      },
+      "lbp": {
+        "lbp_histogram": [
+          0.0,
+          0.0,
+          0.0,
+          0.02378,
+          0.00896,
+          0.17613,
+          0.00408,
+          0.00408,
+          0.78251,
+          0.00046
+        ],
+        "lbp_uniformity": 0.64403
+      },
+      "gabor": {
+        "gabor_energy": {
+          "t0_l4": 1.933787,
+          "t0_l8": 21.729197,
+          "t0_l16": 363.68103,
+          "t45_l4": 0.380567,
+          "t45_l8": 33.774044,
+          "t45_l16": 1989.085449,
+          "t90_l4": 2.466198,
+          "t90_l8": 68.526955,
+          "t90_l16": 813.751404,
+          "t135_l4": 0.380567,
+          "t135_l8": 33.774044,
+          "t135_l16": 1989.085449
+        },
+        "gabor_orientation_share": {
+          "0": 0.0728,
+          "45": 0.3804,
+          "90": 0.1664,
+          "135": 0.3804
+        },
+        "dominant_orientation_deg": 45
+      }
+    },
+    "shape": {
+      "contours": {
+        "motif_count": 29,
+        "shape_counts": {
+          "persegi": 18,
+          "persegi_panjang": 9,
+          "zigzag_bintang": 2
+        },
+        "dominant_shape": "persegi",
+        "mean_area_ratio": 0.010807,
+        "mean_solidity": 0.9533,
+        "mean_aspect_ratio": 2.4866,
+        "motif_coverage": 0.3498,
+        "hu_moments_top": [
+          [
+            -0.6811,
+            -1.3572,
+            5.295,
+            6.0465,
+            -12.2434,
+            -5.9686,
+            11.7374
+          ],
+          [
+            -0.6974,
+            -1.3902,
+            5.3178,
+            5.6625,
+            11.2475,
+            5.0923,
+            -11.3781
+          ],
+          [
+            0.2526,
+            0.5456,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.2526,
+            0.5456,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.2526,
+            0.5456,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.2526,
+            0.5456,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.2526,
+            0.5456,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.2526,
+            0.5456,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.2526,
+            0.5456,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.2526,
+            0.5456,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "lines": {
+        "edge_density": 0.0632,
+        "line_count": 73,
+        "line_orientation_share": {
+          "horizontal": 0.5265,
+          "vertikal": 0.4735,
+          "diagonal_kanan": 0.0,
+          "diagonal_kiri": 0.0
+        }
+      },
+      "symmetry": {
+        "symmetry_left_right": 1.0,
+        "symmetry_top_bottom": 0.1941
+      },
+      "periodicity": {
+        "repeat_period_x_px": 17,
+        "repeat_period_y_px": 100,
+        "repeat_period_x_ratio": 0.1417,
+        "repeat_period_y_ratio": 0.1111,
+        "repeat_strength_x": -0.0483,
+        "repeat_strength_y": 0.8889
+      }
+    }
+  },
+  "zones": {
+    "ujung_atas": {
+      "bbox": [
+        0,
+        0,
+        120,
+        135
+      ],
+      "area_ratio": 0.15,
+      "method": "default_ratio",
+      "features": {
+        "color": {
+          "dominant_colors": [
+            {
+              "rgb": [
+                0,
+                0,
+                0
+              ],
+              "hex": "#000000",
+              "proportion": 0.6543,
+              "name": "hitam"
+            },
+            {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "hex": "#ffffff",
+              "proportion": 0.3457,
+              "name": "putih"
+            }
+          ],
+          "color_name_distribution": {
+            "hitam": 0.6543,
+            "putih": 0.3457
+          },
+          "hue_histogram_18": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hsv_mean": [
+            0.0,
+            0.0,
+            88.15
+          ],
+          "hsv_std": [
+            0.0,
+            0.0,
+            121.28
+          ],
+          "lab_mean": [
+            34.57,
+            0.0,
+            0.0
+          ],
+          "colorfulness": 0.0
+        },
+        "texture": {
+          "glcm": {
+            "contrast": 78.35342,
+            "contrast_by_angle": [
+              65.43331,
+              91.35106,
+              65.27824,
+              91.35106
+            ],
+            "dissimilarity": 2.52753,
+            "dissimilarity_by_angle": [
+              2.11075,
+              2.94681,
+              2.10575,
+              2.94681
+            ],
+            "homogeneity": 0.91855,
+            "homogeneity_by_angle": [
+              0.93198,
+              0.90504,
+              0.93214,
+              0.90504
+            ],
+            "energy": 0.68785,
+            "energy_by_angle": [
+              0.69654,
+              0.67953,
+              0.6958,
+              0.67953
+            ],
+            "correlation": 0.81994,
+            "correlation_by_angle": [
+              0.84938,
+              0.79009,
+              0.85021,
+              0.79009
+            ],
+            "asm": 0.4736,
+            "asm_by_angle": [
+              0.48563,
+              0.46209,
+              0.48461,
+              0.46209
+            ],
+            "entropy": 1.33189
+          },
+          "lbp": {
+            "lbp_histogram": [
+              0.0,
+              0.0,
+              0.0,
+              0.0042,
+              0.0,
+              0.06815,
+              0.0,
+              0.00099,
+              0.92667,
+              0.0
+            ],
+            "lbp_uniformity": 0.86337
+          },
+          "gabor": {
+            "gabor_energy": {
+              "t0_l4": 2.440433,
+              "t0_l8": 42.171066,
+              "t0_l16": 495.935394,
+              "t45_l4": 0.163301,
+              "t45_l8": 8.738534,
+              "t45_l16": 767.43512,
+              "t90_l4": 2.444346,
+              "t90_l8": 39.711452,
+              "t90_l16": 858.475769,
+              "t135_l4": 0.163301,
+              "t135_l8": 8.738534,
+              "t135_l16": 767.43512
+            },
+            "gabor_orientation_share": {
+              "0": 0.1806,
+              "45": 0.2593,
+              "90": 0.3008,
+              "135": 0.2593
+            },
+            "dominant_orientation_deg": 90
+          }
+        },
+        "shape": {
+          "contours": {
+            "motif_count": 7,
+            "shape_counts": {
+              "persegi": 4,
+              "zigzag_bintang": 2,
+              "persegi_panjang": 1
+            },
+            "dominant_shape": "persegi",
+            "mean_area_ratio": 0.043924,
+            "mean_solidity": 0.8279,
+            "mean_aspect_ratio": 1.5344,
+            "motif_coverage": 0.3444,
+            "hu_moments_top": [
+              [
+                0.0953,
+                0.4192,
+                0.8022,
+                1.8161,
+                -3.1578,
+                -2.0332,
+                3.5529
+              ],
+              [
+                0.0771,
+                0.359,
+                0.8211,
+                1.8162,
+                -3.213,
+                -2.0217,
+                -3.3948
+              ],
+              [
+                0.2526,
+                0.5456,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7757,
+                3.5093,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7757,
+                3.5093,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "lines": {
+            "edge_density": 0.062,
+            "line_count": 11,
+            "line_orientation_share": {
+              "horizontal": 0.4425,
+              "vertikal": 0.5575,
+              "diagonal_kanan": 0.0,
+              "diagonal_kiri": 0.0
+            }
+          },
+          "symmetry": {
+            "symmetry_left_right": 1.0,
+            "symmetry_top_bottom": 0.0175
+          },
+          "periodicity": {
+            "repeat_period_x_px": 40,
+            "repeat_period_y_px": 50,
+            "repeat_period_x_ratio": 0.3333,
+            "repeat_period_y_ratio": 0.3704,
+            "repeat_strength_x": 0.2493,
+            "repeat_strength_y": 0.4285
+          }
+        }
+      }
+    },
+    "ujung_bawah": {
+      "bbox": [
+        0,
+        765,
+        120,
+        135
+      ],
+      "area_ratio": 0.15,
+      "method": "default_ratio",
+      "features": {
+        "color": {
+          "dominant_colors": [
+            {
+              "rgb": [
+                0,
+                0,
+                0
+              ],
+              "hex": "#000000",
+              "proportion": 0.6296,
+              "name": "hitam"
+            },
+            {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "hex": "#ffffff",
+              "proportion": 0.3704,
+              "name": "putih"
+            }
+          ],
+          "color_name_distribution": {
+            "hitam": 0.6296,
+            "putih": 0.3704
+          },
+          "hue_histogram_18": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hsv_mean": [
+            0.0,
+            0.0,
+            94.44
+          ],
+          "hsv_std": [
+            0.0,
+            0.0,
+            123.14
+          ],
+          "lab_mean": [
+            37.04,
+            0.0,
+            0.0
+          ],
+          "colorfulness": 0.0
+        },
+        "texture": {
+          "glcm": {
+            "contrast": 82.22136,
+            "contrast_by_angle": [
+              59.37467,
+              96.07199,
+              77.3668,
+              96.07199
+            ],
+            "dissimilarity": 2.6523,
+            "dissimilarity_by_angle": [
+              1.91531,
+              3.0991,
+              2.4957,
+              3.0991
+            ],
+            "homogeneity": 0.91453,
+            "homogeneity_by_angle": [
+              0.93828,
+              0.90013,
+              0.91958,
+              0.90013
+            ],
+            "energy": 0.67579,
+            "energy_by_angle": [
+              0.69082,
+              0.66694,
+              0.67846,
+              0.66694
+            ],
+            "correlation": 0.81637,
+            "correlation_by_angle": [
+              0.86717,
+              0.78539,
+              0.82752,
+              0.78539
+            ],
+            "asm": 0.45722,
+            "asm_by_angle": [
+              0.47761,
+              0.44517,
+              0.46095,
+              0.44517
+            ],
+            "entropy": 1.36701
+          },
+          "lbp": {
+            "lbp_histogram": [
+              0.0,
+              0.0,
+              0.0,
+              0.00395,
+              0.0,
+              0.07481,
+              0.0,
+              0.00148,
+              0.91975,
+              0.0
+            ],
+            "lbp_uniformity": 0.85156
+          },
+          "gabor": {
+            "gabor_energy": {
+              "t0_l4": 2.09197,
+              "t0_l8": 33.92535,
+              "t0_l16": 377.643829,
+              "t45_l4": 0.169931,
+              "t45_l8": 8.969778,
+              "t45_l16": 784.468018,
+              "t90_l4": 3.062826,
+              "t90_l8": 50.248093,
+              "t90_l16": 1325.562256,
+              "t135_l4": 0.169931,
+              "t135_l8": 8.969778,
+              "t135_l16": 784.468018
+            },
+            "gabor_orientation_share": {
+              "0": 0.1224,
+              "45": 0.2348,
+              "90": 0.408,
+              "135": 0.2348
+            },
+            "dominant_orientation_deg": 90
+          }
+        },
+        "shape": {
+          "contours": {
+            "motif_count": 6,
+            "shape_counts": {
+              "persegi_panjang": 2,
+              "persegi": 2,
+              "zigzag_bintang": 2
+            },
+            "dominant_shape": "persegi_panjang",
+            "mean_area_ratio": 0.055062,
+            "mean_solidity": 0.7979,
+            "mean_aspect_ratio": 2.4568,
+            "motif_coverage": 0.3704,
+            "hu_moments_top": [
+              [
+                0.092,
+                0.4017,
+                0.829,
+                1.8766,
+                -3.2847,
+                -2.0906,
+                3.5534
+              ],
+              [
+                0.0856,
+                0.3805,
+                0.7914,
+                1.8457,
+                -3.1699,
+                -2.0359,
+                -3.9562
+              ],
+              [
+                0.2526,
+                0.5456,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.2526,
+                0.5456,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7757,
+                3.5093,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "lines": {
+            "edge_density": 0.0649,
+            "line_count": 8,
+            "line_orientation_share": {
+              "horizontal": 0.6792,
+              "vertikal": 0.3208,
+              "diagonal_kanan": 0.0,
+              "diagonal_kiri": 0.0
+            }
+          },
+          "symmetry": {
+            "symmetry_left_right": 1.0,
+            "symmetry_top_bottom": -0.0588
+          },
+          "periodicity": {
+            "repeat_period_x_px": 31,
+            "repeat_period_y_px": 50,
+            "repeat_period_x_ratio": 0.2583,
+            "repeat_period_y_ratio": 0.3704,
+            "repeat_strength_x": -0.0333,
+            "repeat_strength_y": 0.3632
+          }
+        }
+      }
+    },
+    "pinggir_kiri": {
+      "bbox": [
+        0,
+        135,
+        9,
+        630
+      ],
+      "area_ratio": 0.0525,
+      "method": "default_ratio",
+      "features": {
+        "color": {
+          "dominant_colors": [
+            {
+              "rgb": [
+                0,
+                1,
+                2
+              ],
+              "hex": "#000102",
+              "proportion": 0.6111,
+              "name": "hitam"
+            },
+            {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "hex": "#ffffff",
+              "proportion": 0.3889,
+              "name": "putih"
+            }
+          ],
+          "color_name_distribution": {
+            "hitam": 0.6111,
+            "putih": 0.3889
+          },
+          "hue_histogram_18": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hsv_mean": [
+            0.0,
+            0.0,
+            99.17
+          ],
+          "hsv_std": [
+            0.0,
+            0.0,
+            124.31
+          ],
+          "lab_mean": [
+            38.89,
+            0.0,
+            0.0
+          ],
+          "colorfulness": 0.0
+        },
+        "texture": {
+          "glcm": {
+            "contrast": 47.2631,
+            "contrast_by_angle": [
+              0.0,
+              55.12496,
+              78.80248,
+              55.12496
+            ],
+            "dissimilarity": 1.89951,
+            "dissimilarity_by_angle": [
+              0.0,
+              2.27792,
+              3.04221,
+              2.27792
+            ],
+            "homogeneity": 0.90625,
+            "homogeneity_by_angle": [
+              1.0,
+              0.88322,
+              0.85855,
+              0.88322
+            ],
+            "energy": 0.65092,
+            "energy_by_angle": [
+              0.69217,
+              0.64225,
+              0.62702,
+              0.64225
+            ],
+            "correlation": 0.89283,
+            "correlation_by_angle": [
+              1.0,
+              0.87502,
+              0.8213,
+              0.87502
+            ],
+            "asm": 0.42468,
+            "asm_by_angle": [
+              0.4791,
+              0.41274,
+              0.39415,
+              0.41274
+            ],
+            "entropy": 2.02461
+          },
+          "lbp": {
+            "lbp_histogram": [
+              0.0,
+              0.0,
+              0.0,
+              0.02511,
+              0.00335,
+              0.16099,
+              0.0,
+              0.0,
+              0.81055,
+              0.0
+            ],
+            "lbp_uniformity": 0.68355
+          },
+          "gabor": {
+            "gabor_energy": {
+              "t0_l4": 0.036968,
+              "t0_l8": 0.410798,
+              "t0_l16": 17.549425,
+              "t45_l4": 0.056659,
+              "t45_l8": 0.946462,
+              "t45_l16": 113.138237,
+              "t90_l4": 3.726257,
+              "t90_l8": 105.941689,
+              "t90_l16": 2651.790283,
+              "t135_l4": 0.056659,
+              "t135_l8": 0.946462,
+              "t135_l16": 113.138237
+            },
+            "gabor_orientation_share": {
+              "0": 0.006,
+              "45": 0.0379,
+              "90": 0.9181,
+              "135": 0.0379
+            },
+            "dominant_orientation_deg": 90
+          }
+        },
+        "shape": {
+          "contours": {
+            "motif_count": 13,
+            "shape_counts": {
+              "persegi_panjang": 7,
+              "persegi": 6
+            },
+            "dominant_shape": "persegi_panjang",
+            "mean_area_ratio": 0.025071,
+            "mean_solidity": 1.0,
+            "mean_aspect_ratio": 0.7269,
+            "motif_coverage": 0.3873,
+            "hu_moments_top": [
+              [
+                0.488,
+                1.1085,
+                22.0625,
+                22.0625,
+                44.1249,
+                22.6167,
+                49.8445
+              ],
+              [
+                0.488,
+                1.1085,
+                22.0625,
+                22.0624,
+                44.1249,
+                22.6167,
+                50.1455
+              ],
+              [
+                0.488,
+                1.1085,
+                23.2667,
+                23.2665,
+                46.5332,
+                23.8208,
+                51.6507
+              ],
+              [
+                0.488,
+                1.1085,
+                23.8689,
+                23.8685,
+                47.7371,
+                24.4228,
+                53.4574
+              ],
+              [
+                0.488,
+                1.1085,
+                25.6767,
+                25.6742,
+                51.3496,
+                26.2284,
+                55.263
+              ],
+              [
+                0.488,
+                1.1085,
+                28.6954,
+                28.6817,
+                57.3703,
+                29.236,
+                59.7785
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "lines": {
+            "edge_density": 0.0397,
+            "line_count": 0,
+            "line_orientation_share": {
+              "horizontal": 0.0,
+              "vertikal": 0.0,
+              "diagonal_kanan": 0.0,
+              "diagonal_kiri": 0.0
+            }
+          },
+          "symmetry": {
+            "symmetry_left_right": 1.0,
+            "symmetry_top_bottom": 0.1651
+          },
+          "periodicity": {
+            "repeat_period_x_px": null,
+            "repeat_period_y_px": 100,
+            "repeat_period_x_ratio": null,
+            "repeat_period_y_ratio": 0.1587,
+            "repeat_strength_x": 0.0,
+            "repeat_strength_y": 0.8396
+          }
+        }
+      }
+    },
+    "pinggir_kanan": {
+      "bbox": [
+        111,
+        135,
+        9,
+        630
+      ],
+      "area_ratio": 0.0525,
+      "method": "default_ratio",
+      "features": {
+        "color": {
+          "dominant_colors": [
+            {
+              "rgb": [
+                0,
+                1,
+                2
+              ],
+              "hex": "#000102",
+              "proportion": 0.6111,
+              "name": "hitam"
+            },
+            {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "hex": "#ffffff",
+              "proportion": 0.3889,
+              "name": "putih"
+            }
+          ],
+          "color_name_distribution": {
+            "hitam": 0.6111,
+            "putih": 0.3889
+          },
+          "hue_histogram_18": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hsv_mean": [
+            0.0,
+            0.0,
+            99.17
+          ],
+          "hsv_std": [
+            0.0,
+            0.0,
+            124.31
+          ],
+          "lab_mean": [
+            38.89,
+            0.0,
+            0.0
+          ],
+          "colorfulness": 0.0
+        },
+        "texture": {
+          "glcm": {
+            "contrast": 47.2631,
+            "contrast_by_angle": [
+              0.0,
+              55.12496,
+              78.80248,
+              55.12496
+            ],
+            "dissimilarity": 1.89951,
+            "dissimilarity_by_angle": [
+              0.0,
+              2.27792,
+              3.04221,
+              2.27792
+            ],
+            "homogeneity": 0.90625,
+            "homogeneity_by_angle": [
+              1.0,
+              0.88322,
+              0.85855,
+              0.88322
+            ],
+            "energy": 0.65092,
+            "energy_by_angle": [
+              0.69217,
+              0.64225,
+              0.62702,
+              0.64225
+            ],
+            "correlation": 0.89283,
+            "correlation_by_angle": [
+              1.0,
+              0.87502,
+              0.8213,
+              0.87502
+            ],
+            "asm": 0.42468,
+            "asm_by_angle": [
+              0.4791,
+              0.41274,
+              0.39415,
+              0.41274
+            ],
+            "entropy": 2.02461
+          },
+          "lbp": {
+            "lbp_histogram": [
+              0.0,
+              0.0,
+              0.0,
+              0.02511,
+              0.00335,
+              0.16099,
+              0.0,
+              0.0,
+              0.81055,
+              0.0
+            ],
+            "lbp_uniformity": 0.68355
+          },
+          "gabor": {
+            "gabor_energy": {
+              "t0_l4": 0.036968,
+              "t0_l8": 0.410798,
+              "t0_l16": 17.549425,
+              "t45_l4": 0.056659,
+              "t45_l8": 0.946462,
+              "t45_l16": 113.138237,
+              "t90_l4": 3.726257,
+              "t90_l8": 105.941689,
+              "t90_l16": 2651.790283,
+              "t135_l4": 0.056659,
+              "t135_l8": 0.946462,
+              "t135_l16": 113.138237
+            },
+            "gabor_orientation_share": {
+              "0": 0.006,
+              "45": 0.0379,
+              "90": 0.9181,
+              "135": 0.0379
+            },
+            "dominant_orientation_deg": 90
+          }
+        },
+        "shape": {
+          "contours": {
+            "motif_count": 13,
+            "shape_counts": {
+              "persegi_panjang": 7,
+              "persegi": 6
+            },
+            "dominant_shape": "persegi_panjang",
+            "mean_area_ratio": 0.025071,
+            "mean_solidity": 1.0,
+            "mean_aspect_ratio": 0.7269,
+            "motif_coverage": 0.3873,
+            "hu_moments_top": [
+              [
+                0.488,
+                1.1085,
+                22.0625,
+                22.0625,
+                44.1249,
+                22.6167,
+                49.8445
+              ],
+              [
+                0.488,
+                1.1085,
+                22.0625,
+                22.0624,
+                44.1249,
+                22.6167,
+                50.1455
+              ],
+              [
+                0.488,
+                1.1085,
+                23.2667,
+                23.2665,
+                46.5332,
+                23.8208,
+                51.6507
+              ],
+              [
+                0.488,
+                1.1085,
+                23.8689,
+                23.8685,
+                47.7371,
+                24.4228,
+                53.4574
+              ],
+              [
+                0.488,
+                1.1085,
+                25.6767,
+                25.6742,
+                51.3496,
+                26.2284,
+                55.263
+              ],
+              [
+                0.488,
+                1.1085,
+                28.6954,
+                28.6817,
+                57.3703,
+                29.236,
+                59.7785
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.7751,
+                3.4121,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "lines": {
+            "edge_density": 0.0397,
+            "line_count": 0,
+            "line_orientation_share": {
+              "horizontal": 0.0,
+              "vertikal": 0.0,
+              "diagonal_kanan": 0.0,
+              "diagonal_kiri": 0.0
+            }
+          },
+          "symmetry": {
+            "symmetry_left_right": 1.0,
+            "symmetry_top_bottom": 0.1651
+          },
+          "periodicity": {
+            "repeat_period_x_px": null,
+            "repeat_period_y_px": 100,
+            "repeat_period_x_ratio": null,
+            "repeat_period_y_ratio": 0.1587,
+            "repeat_strength_x": 0.0,
+            "repeat_strength_y": 0.8396
+          }
+        }
+      }
+    },
+    "badan": {
+      "bbox": [
+        9,
+        135,
+        102,
+        630
+      ],
+      "area_ratio": 0.595,
+      "method": "residual",
+      "features": {
+        "color": {
+          "dominant_colors": [
+            {
+              "rgb": [
+                0,
+                0,
+                0
+              ],
+              "hex": "#000000",
+              "proportion": 0.6612,
+              "name": "hitam"
+            },
+            {
+              "rgb": [
+                255,
+                255,
+                255
+              ],
+              "hex": "#ffffff",
+              "proportion": 0.3388,
+              "name": "putih"
+            }
+          ],
+          "color_name_distribution": {
+            "hitam": 0.6612,
+            "putih": 0.3388
+          },
+          "hue_histogram_18": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hsv_mean": [
+            0.0,
+            0.0,
+            86.47
+          ],
+          "hsv_std": [
+            0.0,
+            0.0,
+            120.72
+          ],
+          "lab_mean": [
+            33.91,
+            0.0,
+            0.0
+          ],
+          "colorfulness": 0.0
+        },
+        "texture": {
+          "glcm": {
+            "contrast": 81.99822,
+            "contrast_by_angle": [
+              70.11786,
+              94.06328,
+              69.74846,
+              94.06328
+            ],
+            "dissimilarity": 3.18753,
+            "dissimilarity_by_angle": [
+              2.56946,
+              3.71594,
+              2.74876,
+              3.71594
+            ],
+            "homogeneity": 0.84041,
+            "homogeneity_by_angle": [
+              0.87782,
+              0.80956,
+              0.8647,
+              0.80956
+            ],
+            "energy": 0.62336,
+            "energy_by_angle": [
+              0.63788,
+              0.61306,
+              0.62942,
+              0.61306
+            ],
+            "correlation": 0.79917,
+            "correlation_by_angle": [
+              0.82814,
+              0.76975,
+              0.82905,
+              0.76975
+            ],
+            "asm": 0.38927,
+            "asm_by_angle": [
+              0.40747,
+              0.37634,
+              0.39694,
+              0.37634
+            ],
+            "entropy": 2.59784
+          },
+          "lbp": {
+            "lbp_histogram": [
+              0.0,
+              0.00152,
+              5e-05,
+              0.01224,
+              0.00729,
+              0.14353,
+              0.00238,
+              0.00186,
+              0.82732,
+              0.00381
+            ],
+            "lbp_uniformity": 0.70528
+          },
+          "gabor": {
+            "gabor_energy": {
+              "t0_l4": 2.353513,
+              "t0_l8": 32.450832,
+              "t0_l16": 322.187225,
+              "t45_l4": 0.19471,
+              "t45_l8": 12.087604,
+              "t45_l16": 937.916748,
+              "t90_l4": 2.18173,
+              "t90_l8": 41.958889,
+              "t90_l16": 1081.825317,
+              "t135_l4": 0.19471,
+              "t135_l8": 12.087603,
+              "t135_l16": 937.916626
+            },
+            "gabor_orientation_share": {
+              "0": 0.1055,
+              "45": 0.2808,
+              "90": 0.3328,
+              "135": 0.2808
+            },
+            "dominant_orientation_deg": 90
+          }
+        },
+        "shape": {
+          "contours": {
+            "motif_count": 14,
+            "shape_counts": {
+              "zigzag_bintang": 8,
+              "persegi_panjang": 6
+            },
+            "dominant_shape": "zigzag_bintang",
+            "mean_area_ratio": 0.021749,
+            "mean_solidity": 0.7025,
+            "mean_aspect_ratio": 2.8483,
+            "motif_coverage": 0.3426,
+            "hu_moments_top": [
+              [
+                -0.5955,
+                -1.1836,
+                2.2541,
+                2.3916,
+                4.7148,
+                1.8345,
+                6.1037
+              ],
+              [
+                0.2568,
+                0.9168,
+                0.9019,
+                1.9082,
+                -3.3133,
+                -2.3666,
+                15.7928
+              ],
+              [
+                0.2568,
+                0.9168,
+                0.9019,
+                1.9082,
+                -3.3133,
+                -2.3666,
+                16.3592
+              ],
+              [
+                0.2568,
+                0.9168,
+                0.9019,
+                1.9082,
+                -3.3133,
+                -2.3666,
+                16.1194
+              ],
+              [
+                0.2568,
+                0.9168,
+                0.9019,
+                1.9082,
+                -3.3133,
+                -2.3666,
+                16.4618
+              ],
+              [
+                0.2568,
+                0.9168,
+                0.9019,
+                1.9082,
+                -3.3133,
+                -2.3666,
+                16.5157
+              ],
+              [
+                0.2762,
+                0.9807,
+                0.9594,
+                1.9423,
+                -3.4235,
+                -2.4646,
+                -3.8351
+              ],
+              [
+                0.2526,
+                0.5456,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.2526,
+                0.5456,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.2526,
+                0.5456,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "lines": {
+            "edge_density": 0.0672,
+            "line_count": 48,
+            "line_orientation_share": {
+              "horizontal": 0.5256,
+              "vertikal": 0.4744,
+              "diagonal_kanan": 0.0,
+              "diagonal_kiri": 0.0
+            }
+          },
+          "symmetry": {
+            "symmetry_left_right": 1.0,
+            "symmetry_top_bottom": 0.198
+          },
+          "periodicity": {
+            "repeat_period_x_px": 17,
+            "repeat_period_y_px": 100,
+            "repeat_period_x_ratio": 0.1667,
+            "repeat_period_y_ratio": 0.1587,
+            "repeat_strength_x": -0.0431,
+            "repeat_strength_y": 0.8388
+          }
+        }
+      }
+    }
+  },
+  "provenance": {
+    "software": "TAIF-2026-2027-06 ulos_extractor",
+    "opencv_version": "5.1.0",
+    "params": {
+      "max_side": 1024,
+      "k_colors": 5,
+      "crop": true
+    },
+    "started_at": "2026-12-10T09:59:35.035067+00:00",
+    "ended_at": "2026-12-10T09:59:35.352354+00:00"
+  }
+}

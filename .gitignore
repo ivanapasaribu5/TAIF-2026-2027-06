@@ -23,7 +23,7 @@ venv/
 Thumbs.db
 
 # Extraction output
-output/
+# output/ ikut di-commit sebagai contoh hasil ekstraksi
 
 # Dataset (lihat data/README.md)
 data/raw/*

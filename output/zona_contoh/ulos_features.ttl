@@ -1,0 +1,1218 @@
+@prefix data: <http://del.ac.id/ditenun/data/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ulos: <http://del.ac.id/ditenun/ulos#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ulos:DominantColor a rdfs:Class .
+
+ulos:GridFeature a rdfs:Class .
+
+ulos:LidiFeature a rdfs:Class .
+
+ulos:ShapeFeature a rdfs:Class .
+
+ulos:TextureFeature a rdfs:Class .
+
+ulos:UlosImage a rdfs:Class ;
+    rdfs:subClassOf prov:Entity .
+
+ulos:Zone a rdfs:Class .
+
+data:img_puca01 a ulos:UlosImage ;
+    ulos:colorfulness 0.0 ;
+    ulos:fileName "puca01.png" ;
+    ulos:hasDominantColor data:puca01_global_color1,
+        data:puca01_global_color2,
+        data:puca01_global_color3,
+        data:puca01_global_color4,
+        data:puca01_global_color5 ;
+    ulos:hasGridFeature data:puca01_grid ;
+    ulos:hasLidiFeature data:puca01_lidi ;
+    ulos:hasShapeFeature data:puca01_global_shape ;
+    ulos:hasTextureFeature data:puca01_global_texture ;
+    ulos:hasZone data:puca01_badan_tengah,
+        data:puca01_pembatas_atas,
+        data:puca01_pembatas_bawah,
+        data:puca01_pembatas_kanan,
+        data:puca01_pembatas_kiri,
+        data:puca01_rambu_atas,
+        data:puca01_rambu_bawah,
+        data:puca01_sisi_kanan,
+        data:puca01_sisi_kiri,
+        data:puca01_ujung_atas,
+        data:puca01_ujung_bawah ;
+    ulos:height 1024 ;
+    ulos:width 409 ;
+    prov:wasDerivedFrom data:file_puca01 ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:agent_ulos_extractor a prov:SoftwareAgent ;
+    rdfs:label "TAIF-2026-2027-06 ulos_extractor" .
+
+data:puca01_badan_tengah a ulos:BadanTengah ;
+    rdfs:label "Badan tengah (Central Field)" ;
+    ulos:areaRatio 0.4246 ;
+    ulos:bboxHeight 534 ;
+    ulos:bboxWidth 333 ;
+    ulos:bboxX 38 ;
+    ulos:bboxY 245 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "residual" ;
+    ulos:hasDominantColor data:puca01_badan_tengah_color1,
+        data:puca01_badan_tengah_color2,
+        data:puca01_badan_tengah_color3,
+        data:puca01_badan_tengah_color4,
+        data:puca01_badan_tengah_color5 ;
+    ulos:hasShapeFeature data:puca01_badan_tengah_shape ;
+    ulos:hasTextureFeature data:puca01_badan_tengah_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_badan_tengah_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#e5e5e5" ;
+    ulos:proportion 0.3643 ;
+    ulos:rank 1 .
+
+data:puca01_badan_tengah_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#7b7e7f" ;
+    ulos:proportion 0.2425 ;
+    ulos:rank 2 .
+
+data:puca01_badan_tengah_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#b0b0b0" ;
+    ulos:proportion 0.1901 ;
+    ulos:rank 3 .
+
+data:puca01_badan_tengah_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#505050" ;
+    ulos:proportion 0.1444 ;
+    ulos:rank 4 .
+
+data:puca01_badan_tengah_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#191d1d" ;
+    ulos:proportion 0.0586 ;
+    ulos:rank 5 .
+
+data:puca01_badan_tengah_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_poligon ;
+    ulos:edgeDensity 0.3321 ;
+    ulos:hasShapeCount data:puca01_badan_tengah_shape_persegi_panjang,
+        data:puca01_badan_tengah_shape_poligon,
+        data:puca01_badan_tengah_shape_zigzag_bintang ;
+    ulos:lineShare_diagonal_kanan 0.0384 ;
+    ulos:lineShare_diagonal_kiri 0.0323 ;
+    ulos:lineShare_horizontal 0.8228 ;
+    ulos:lineShare_vertikal 0.1064 ;
+    ulos:motifCount 7 ;
+    ulos:motifCoverage 0.3012 ;
+    ulos:repeat_period_x_px 41 ;
+    ulos:repeat_period_y_px 205 ;
+    ulos:repeat_strength_x 0.8211 ;
+    ulos:repeat_strength_y 0.3925 ;
+    ulos:symmetryLeftRight 0.994 ;
+    ulos:symmetryTopBottom 0.9868 .
+
+data:puca01_badan_tengah_shape_persegi_panjang ulos:shapeCount 2 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_badan_tengah_shape_poligon ulos:shapeCount 3 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_badan_tengah_shape_zigzag_bintang ulos:shapeCount 2 ;
+    ulos:shapeType ulos:Bentuk_zigzag_bintang .
+
+data:puca01_badan_tengah_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 135 ;
+    ulos:glcm_asm 0.01755 ;
+    ulos:glcm_contrast 45.83684 ;
+    ulos:glcm_correlation 0.46851 ;
+    ulos:glcm_dissimilarity 4.95254 ;
+    ulos:glcm_energy 0.13174 ;
+    ulos:glcm_entropy 8.35568 ;
+    ulos:glcm_homogeneity 0.27307 ;
+    ulos:lbpUniformity 0.11474 .
+
+data:puca01_global_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#e7e7e7" ;
+    ulos:proportion 0.4783 ;
+    ulos:rank 1 .
+
+data:puca01_global_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#7f7f7f" ;
+    ulos:proportion 0.1945 ;
+    ulos:rank 2 .
+
+data:puca01_global_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#b0b4b5" ;
+    ulos:proportion 0.1742 ;
+    ulos:rank 3 .
+
+data:puca01_global_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#505050" ;
+    ulos:proportion 0.1056 ;
+    ulos:rank 4 .
+
+data:puca01_global_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#191919" ;
+    ulos:proportion 0.0474 ;
+    ulos:rank 5 .
+
+data:puca01_global_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_poligon ;
+    ulos:edgeDensity 0.2778 ;
+    ulos:hasShapeCount data:puca01_global_shape_persegi_panjang,
+        data:puca01_global_shape_poligon,
+        data:puca01_global_shape_zigzag_bintang ;
+    ulos:lineShare_diagonal_kanan 0.0275 ;
+    ulos:lineShare_diagonal_kiri 0.038 ;
+    ulos:lineShare_horizontal 0.5947 ;
+    ulos:lineShare_vertikal 0.3398 ;
+    ulos:motifCount 13 ;
+    ulos:motifCoverage 0.4431 ;
+    ulos:repeat_period_x_px 41 ;
+    ulos:repeat_period_y_px 160 ;
+    ulos:repeat_strength_x 0.7962 ;
+    ulos:repeat_strength_y 0.2312 ;
+    ulos:symmetryLeftRight 0.9729 ;
+    ulos:symmetryTopBottom 0.9919 .
+
+data:puca01_global_shape_persegi_panjang ulos:shapeCount 4 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_global_shape_poligon ulos:shapeCount 7 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_global_shape_zigzag_bintang ulos:shapeCount 2 ;
+    ulos:shapeType ulos:Bentuk_zigzag_bintang .
+
+data:puca01_global_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 45 ;
+    ulos:glcm_asm 0.04539 ;
+    ulos:glcm_contrast 33.65142 ;
+    ulos:glcm_correlation 0.58337 ;
+    ulos:glcm_dissimilarity 3.93484 ;
+    ulos:glcm_energy 0.21084 ;
+    ulos:glcm_entropy 7.54033 ;
+    ulos:glcm_homogeneity 0.36331 ;
+    ulos:lbpUniformity 0.13183 .
+
+data:puca01_grid a ulos:GridFeature ;
+    ulos:cellHeightPx 1.0 ;
+    ulos:cellSymmetryLeftRight 0.9695 ;
+    ulos:cellSymmetryTopBottom 0.9909 ;
+    ulos:cellWidthPx 1.0 ;
+    ulos:foreground_ratio 0.3019 ;
+    ulos:grid_cols 792 ;
+    ulos:grid_rows 1980 ;
+    ulos:hasPaletteColor data:puca01_grid_color0,
+        data:puca01_grid_color1,
+        data:puca01_grid_color2,
+        data:puca01_grid_color3 ;
+    ulos:n_colors 4 ;
+    ulos:repeatUnitCols 396 .
+
+data:puca01_grid_color0 ulos:hexValue "#ebebeb" ;
+    ulos:paletteIndex 0 ;
+    ulos:proportion 0.6981 .
+
+data:puca01_grid_color1 ulos:hexValue "#070707" ;
+    ulos:paletteIndex 1 ;
+    ulos:proportion 0.2203 .
+
+data:puca01_grid_color2 ulos:hexValue "#b1b1b1" ;
+    ulos:paletteIndex 2 ;
+    ulos:proportion 0.0479 .
+
+data:puca01_grid_color3 ulos:hexValue "#424242" ;
+    ulos:paletteIndex 3 ;
+    ulos:proportion 0.0337 .
+
+data:puca01_lidi a ulos:LidiFeature ;
+    ulos:isMirrored false ;
+    ulos:lidiMethod "row_pattern" ;
+    ulos:rowCount 1980 ;
+    ulos:uniqueLidiCount 308 .
+
+data:puca01_pembatas_atas a ulos:PembatasAtas ;
+    rdfs:label "Batas/pembatas (Border)" ;
+    ulos:areaRatio 0.0146 ;
+    ulos:bboxHeight 15 ;
+    ulos:bboxWidth 409 ;
+    ulos:bboxX 0 ;
+    ulos:bboxY 230 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "estimated" ;
+    ulos:hasDominantColor data:puca01_pembatas_atas_color1,
+        data:puca01_pembatas_atas_color2,
+        data:puca01_pembatas_atas_color3,
+        data:puca01_pembatas_atas_color4,
+        data:puca01_pembatas_atas_color5 ;
+    ulos:hasShapeFeature data:puca01_pembatas_atas_shape ;
+    ulos:hasTextureFeature data:puca01_pembatas_atas_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_pembatas_atas_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#777777" ;
+    ulos:proportion 0.28 ;
+    ulos:rank 1 .
+
+data:puca01_pembatas_atas_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#a2a2a2" ;
+    ulos:proportion 0.2227 ;
+    ulos:rank 2 .
+
+data:puca01_pembatas_atas_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#111111" ;
+    ulos:proportion 0.2161 ;
+    ulos:rank 3 .
+
+data:puca01_pembatas_atas_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#444444" ;
+    ulos:proportion 0.1801 ;
+    ulos:rank 4 .
+
+data:puca01_pembatas_atas_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#d0d0d0" ;
+    ulos:proportion 0.1011 ;
+    ulos:rank 5 .
+
+data:puca01_pembatas_atas_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_zigzag_bintang ;
+    ulos:edgeDensity 0.3879 ;
+    ulos:hasShapeCount data:puca01_pembatas_atas_shape_poligon,
+        data:puca01_pembatas_atas_shape_zigzag_bintang ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 1.0 ;
+    ulos:lineShare_vertikal 0.0 ;
+    ulos:motifCount 21 ;
+    ulos:motifCoverage 0.3938 ;
+    ulos:repeat_period_x_px 41 ;
+    ulos:repeat_period_y_px 6 ;
+    ulos:repeat_strength_x 0.8302 ;
+    ulos:repeat_strength_y -0.0856 ;
+    ulos:symmetryLeftRight 0.9956 ;
+    ulos:symmetryTopBottom 0.1197 .
+
+data:puca01_pembatas_atas_shape_poligon ulos:shapeCount 2 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_pembatas_atas_shape_zigzag_bintang ulos:shapeCount 19 ;
+    ulos:shapeType ulos:Bentuk_zigzag_bintang .
+
+data:puca01_pembatas_atas_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 0 ;
+    ulos:glcm_asm 0.00303 ;
+    ulos:glcm_contrast 101.04389 ;
+    ulos:glcm_correlation 0.2188 ;
+    ulos:glcm_dissimilarity 7.86217 ;
+    ulos:glcm_energy 0.05465 ;
+    ulos:glcm_entropy 9.25627 ;
+    ulos:glcm_homogeneity 0.15006 ;
+    ulos:lbpUniformity 0.13588 .
+
+data:puca01_pembatas_bawah a ulos:PembatasBawah ;
+    rdfs:label "Batas/pembatas (Border)" ;
+    ulos:areaRatio 0.0146 ;
+    ulos:bboxHeight 15 ;
+    ulos:bboxWidth 409 ;
+    ulos:bboxX 0 ;
+    ulos:bboxY 779 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "estimated" ;
+    ulos:hasDominantColor data:puca01_pembatas_bawah_color1,
+        data:puca01_pembatas_bawah_color2,
+        data:puca01_pembatas_bawah_color3,
+        data:puca01_pembatas_bawah_color4,
+        data:puca01_pembatas_bawah_color5 ;
+    ulos:hasShapeFeature data:puca01_pembatas_bawah_shape ;
+    ulos:hasTextureFeature data:puca01_pembatas_bawah_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_pembatas_bawah_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#757879" ;
+    ulos:proportion 0.2822 ;
+    ulos:rank 1 .
+
+data:puca01_pembatas_bawah_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#111111" ;
+    ulos:proportion 0.2259 ;
+    ulos:rank 2 .
+
+data:puca01_pembatas_bawah_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#a3a3a3" ;
+    ulos:proportion 0.2184 ;
+    ulos:rank 3 .
+
+data:puca01_pembatas_bawah_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#464646" ;
+    ulos:proportion 0.1742 ;
+    ulos:rank 4 .
+
+data:puca01_pembatas_bawah_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#cecece" ;
+    ulos:proportion 0.0993 ;
+    ulos:rank 5 .
+
+data:puca01_pembatas_bawah_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_zigzag_bintang ;
+    ulos:edgeDensity 0.383 ;
+    ulos:hasShapeCount data:puca01_pembatas_bawah_shape_poligon,
+        data:puca01_pembatas_bawah_shape_zigzag_bintang ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 1.0 ;
+    ulos:lineShare_vertikal 0.0 ;
+    ulos:motifCount 21 ;
+    ulos:motifCoverage 0.392 ;
+    ulos:repeat_period_x_px 41 ;
+    ulos:repeat_period_y_px 6 ;
+    ulos:repeat_strength_x 0.8442 ;
+    ulos:repeat_strength_y -0.0096 ;
+    ulos:symmetryLeftRight 0.9956 ;
+    ulos:symmetryTopBottom 0.0869 .
+
+data:puca01_pembatas_bawah_shape_poligon ulos:shapeCount 2 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_pembatas_bawah_shape_zigzag_bintang ulos:shapeCount 19 ;
+    ulos:shapeType ulos:Bentuk_zigzag_bintang .
+
+data:puca01_pembatas_bawah_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 0 ;
+    ulos:glcm_asm 0.00328 ;
+    ulos:glcm_contrast 100.06066 ;
+    ulos:glcm_correlation 0.22158 ;
+    ulos:glcm_dissimilarity 7.80278 ;
+    ulos:glcm_energy 0.05688 ;
+    ulos:glcm_entropy 9.18875 ;
+    ulos:glcm_homogeneity 0.15222 ;
+    ulos:lbpUniformity 0.13599 .
+
+data:puca01_pembatas_kanan a ulos:PembatasKanan ;
+    rdfs:label "Batas/pembatas (Border)" ;
+    ulos:areaRatio 0.0077 ;
+    ulos:bboxHeight 534 ;
+    ulos:bboxWidth 6 ;
+    ulos:bboxX 371 ;
+    ulos:bboxY 245 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "estimated" ;
+    ulos:hasDominantColor data:puca01_pembatas_kanan_color1,
+        data:puca01_pembatas_kanan_color2,
+        data:puca01_pembatas_kanan_color3,
+        data:puca01_pembatas_kanan_color4,
+        data:puca01_pembatas_kanan_color5 ;
+    ulos:hasShapeFeature data:puca01_pembatas_kanan_shape ;
+    ulos:hasTextureFeature data:puca01_pembatas_kanan_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_pembatas_kanan_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#e2e2e2" ;
+    ulos:proportion 0.3299 ;
+    ulos:rank 1 .
+
+data:puca01_pembatas_kanan_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#7d7d7d" ;
+    ulos:proportion 0.2697 ;
+    ulos:rank 2 .
+
+data:puca01_pembatas_kanan_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#a9a9a9" ;
+    ulos:proportion 0.2016 ;
+    ulos:rank 3 .
+
+data:puca01_pembatas_kanan_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#535353" ;
+    ulos:proportion 0.1277 ;
+    ulos:rank 4 .
+
+data:puca01_pembatas_kanan_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#202020" ;
+    ulos:proportion 0.0712 ;
+    ulos:rank 5 .
+
+data:puca01_pembatas_kanan_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_persegi ;
+    ulos:edgeDensity 0.373 ;
+    ulos:hasShapeCount data:puca01_pembatas_kanan_shape_persegi,
+        data:puca01_pembatas_kanan_shape_persegi_panjang,
+        data:puca01_pembatas_kanan_shape_poligon ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 0.0 ;
+    ulos:lineShare_vertikal 1.0 ;
+    ulos:motifCount 35 ;
+    ulos:motifCoverage 0.2491 ;
+    ulos:repeat_period_y_px 205 ;
+    ulos:repeat_strength_x 0.0 ;
+    ulos:repeat_strength_y 0.3253 ;
+    ulos:symmetryLeftRight 0.413 ;
+    ulos:symmetryTopBottom 0.9833 .
+
+data:puca01_pembatas_kanan_shape_persegi ulos:shapeCount 20 ;
+    ulos:shapeType ulos:Bentuk_persegi .
+
+data:puca01_pembatas_kanan_shape_persegi_panjang ulos:shapeCount 6 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_pembatas_kanan_shape_poligon ulos:shapeCount 9 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_pembatas_kanan_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 90 ;
+    ulos:glcm_asm 0.01328 ;
+    ulos:glcm_contrast 39.83737 ;
+    ulos:glcm_correlation 0.50518 ;
+    ulos:glcm_dissimilarity 4.69461 ;
+    ulos:glcm_energy 0.1145 ;
+    ulos:glcm_entropy 8.3413 ;
+    ulos:glcm_homogeneity 0.25801 ;
+    ulos:lbpUniformity 0.11397 .
+
+data:puca01_pembatas_kiri a ulos:PembatasKiri ;
+    rdfs:label "Batas/pembatas (Border)" ;
+    ulos:areaRatio 0.0077 ;
+    ulos:bboxHeight 534 ;
+    ulos:bboxWidth 6 ;
+    ulos:bboxX 32 ;
+    ulos:bboxY 245 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "estimated" ;
+    ulos:hasDominantColor data:puca01_pembatas_kiri_color1,
+        data:puca01_pembatas_kiri_color2,
+        data:puca01_pembatas_kiri_color3,
+        data:puca01_pembatas_kiri_color4,
+        data:puca01_pembatas_kiri_color5 ;
+    ulos:hasShapeFeature data:puca01_pembatas_kiri_shape ;
+    ulos:hasTextureFeature data:puca01_pembatas_kiri_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_pembatas_kiri_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#e2e2e2" ;
+    ulos:proportion 0.3318 ;
+    ulos:rank 1 .
+
+data:puca01_pembatas_kiri_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#7d7d7d" ;
+    ulos:proportion 0.2659 ;
+    ulos:rank 2 .
+
+data:puca01_pembatas_kiri_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#a9a9a9" ;
+    ulos:proportion 0.2029 ;
+    ulos:rank 3 .
+
+data:puca01_pembatas_kiri_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#535353" ;
+    ulos:proportion 0.127 ;
+    ulos:rank 4 .
+
+data:puca01_pembatas_kiri_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#202020" ;
+    ulos:proportion 0.0724 ;
+    ulos:rank 5 .
+
+data:puca01_pembatas_kiri_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_persegi ;
+    ulos:edgeDensity 0.3748 ;
+    ulos:hasShapeCount data:puca01_pembatas_kiri_shape_persegi,
+        data:puca01_pembatas_kiri_shape_persegi_panjang,
+        data:puca01_pembatas_kiri_shape_poligon ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 0.0 ;
+    ulos:lineShare_vertikal 1.0 ;
+    ulos:motifCount 40 ;
+    ulos:motifCoverage 0.2597 ;
+    ulos:repeat_period_y_px 205 ;
+    ulos:repeat_strength_x 0.0 ;
+    ulos:repeat_strength_y 0.3213 ;
+    ulos:symmetryLeftRight 0.4197 ;
+    ulos:symmetryTopBottom 0.9834 .
+
+data:puca01_pembatas_kiri_shape_persegi ulos:shapeCount 29 ;
+    ulos:shapeType ulos:Bentuk_persegi .
+
+data:puca01_pembatas_kiri_shape_persegi_panjang ulos:shapeCount 5 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_pembatas_kiri_shape_poligon ulos:shapeCount 6 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_pembatas_kiri_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 90 ;
+    ulos:glcm_asm 0.01365 ;
+    ulos:glcm_contrast 39.86829 ;
+    ulos:glcm_correlation 0.50543 ;
+    ulos:glcm_dissimilarity 4.69356 ;
+    ulos:glcm_energy 0.11607 ;
+    ulos:glcm_entropy 8.3223 ;
+    ulos:glcm_homogeneity 0.26068 ;
+    ulos:lbpUniformity 0.11387 .
+
+data:puca01_rambu_atas a ulos:RambuAtas ;
+    rdfs:label "Rumbai (Fringe/Rambu)" ;
+    ulos:areaRatio 0.0293 ;
+    ulos:bboxHeight 30 ;
+    ulos:bboxWidth 409 ;
+    ulos:bboxX 0 ;
+    ulos:bboxY 0 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "estimated" ;
+    ulos:hasDominantColor data:puca01_rambu_atas_color1,
+        data:puca01_rambu_atas_color2,
+        data:puca01_rambu_atas_color3,
+        data:puca01_rambu_atas_color4,
+        data:puca01_rambu_atas_color5 ;
+    ulos:hasShapeFeature data:puca01_rambu_atas_shape ;
+    ulos:hasTextureFeature data:puca01_rambu_atas_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_rambu_atas_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#eaeaea" ;
+    ulos:proportion 0.9376 ;
+    ulos:rank 1 .
+
+data:puca01_rambu_atas_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#9d9d9d" ;
+    ulos:proportion 0.024 ;
+    ulos:rank 2 .
+
+data:puca01_rambu_atas_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#c5c5c5" ;
+    ulos:proportion 0.019 ;
+    ulos:rank 3 .
+
+data:puca01_rambu_atas_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#737373" ;
+    ulos:proportion 0.0131 ;
+    ulos:rank 4 .
+
+data:puca01_rambu_atas_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#191919" ;
+    ulos:proportion 0.0064 ;
+    ulos:rank 5 .
+
+data:puca01_rambu_atas_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_persegi ;
+    ulos:edgeDensity 0.0702 ;
+    ulos:hasShapeCount data:puca01_rambu_atas_shape_persegi,
+        data:puca01_rambu_atas_shape_persegi_panjang,
+        data:puca01_rambu_atas_shape_poligon ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 1.0 ;
+    ulos:lineShare_vertikal 0.0 ;
+    ulos:motifCount 39 ;
+    ulos:motifCoverage 0.0328 ;
+    ulos:repeat_period_x_px 10 ;
+    ulos:repeat_period_y_px 13 ;
+    ulos:repeat_strength_x 0.8743 ;
+    ulos:repeat_strength_y 0.2688 ;
+    ulos:symmetryLeftRight 0.6608 ;
+    ulos:symmetryTopBottom -0.051 .
+
+data:puca01_rambu_atas_shape_persegi ulos:shapeCount 22 ;
+    ulos:shapeType ulos:Bentuk_persegi .
+
+data:puca01_rambu_atas_shape_persegi_panjang ulos:shapeCount 4 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_rambu_atas_shape_poligon ulos:shapeCount 13 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_rambu_atas_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 135 ;
+    ulos:glcm_asm 0.79386 ;
+    ulos:glcm_contrast 14.16206 ;
+    ulos:glcm_correlation 0.26644 ;
+    ulos:glcm_dissimilarity 0.98237 ;
+    ulos:glcm_energy 0.8909 ;
+    ulos:glcm_entropy 1.24211 ;
+    ulos:glcm_homogeneity 0.90222 ;
+    ulos:lbpUniformity 0.63895 .
+
+data:puca01_rambu_bawah a ulos:RambuBawah ;
+    rdfs:label "Rumbai (Fringe/Rambu)" ;
+    ulos:areaRatio 0.0293 ;
+    ulos:bboxHeight 30 ;
+    ulos:bboxWidth 409 ;
+    ulos:bboxX 0 ;
+    ulos:bboxY 994 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "estimated" ;
+    ulos:hasDominantColor data:puca01_rambu_bawah_color1,
+        data:puca01_rambu_bawah_color2,
+        data:puca01_rambu_bawah_color3,
+        data:puca01_rambu_bawah_color4,
+        data:puca01_rambu_bawah_color5 ;
+    ulos:hasShapeFeature data:puca01_rambu_bawah_shape ;
+    ulos:hasTextureFeature data:puca01_rambu_bawah_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_rambu_bawah_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#eaeaea" ;
+    ulos:proportion 0.9376 ;
+    ulos:rank 1 .
+
+data:puca01_rambu_bawah_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#9d9d9d" ;
+    ulos:proportion 0.024 ;
+    ulos:rank 2 .
+
+data:puca01_rambu_bawah_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#c5c5c5" ;
+    ulos:proportion 0.019 ;
+    ulos:rank 3 .
+
+data:puca01_rambu_bawah_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#737373" ;
+    ulos:proportion 0.0131 ;
+    ulos:rank 4 .
+
+data:puca01_rambu_bawah_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#191919" ;
+    ulos:proportion 0.0064 ;
+    ulos:rank 5 .
+
+data:puca01_rambu_bawah_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_persegi ;
+    ulos:edgeDensity 0.0702 ;
+    ulos:hasShapeCount data:puca01_rambu_bawah_shape_persegi,
+        data:puca01_rambu_bawah_shape_persegi_panjang,
+        data:puca01_rambu_bawah_shape_poligon ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 1.0 ;
+    ulos:lineShare_vertikal 0.0 ;
+    ulos:motifCount 39 ;
+    ulos:motifCoverage 0.0328 ;
+    ulos:repeat_period_x_px 10 ;
+    ulos:repeat_period_y_px 13 ;
+    ulos:repeat_strength_x 0.8743 ;
+    ulos:repeat_strength_y 0.2688 ;
+    ulos:symmetryLeftRight 0.6608 ;
+    ulos:symmetryTopBottom -0.051 .
+
+data:puca01_rambu_bawah_shape_persegi ulos:shapeCount 22 ;
+    ulos:shapeType ulos:Bentuk_persegi .
+
+data:puca01_rambu_bawah_shape_persegi_panjang ulos:shapeCount 4 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_rambu_bawah_shape_poligon ulos:shapeCount 13 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_rambu_bawah_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 45 ;
+    ulos:glcm_asm 0.79386 ;
+    ulos:glcm_contrast 14.16206 ;
+    ulos:glcm_correlation 0.26644 ;
+    ulos:glcm_dissimilarity 0.98237 ;
+    ulos:glcm_energy 0.8909 ;
+    ulos:glcm_entropy 1.24211 ;
+    ulos:glcm_homogeneity 0.90222 ;
+    ulos:lbpUniformity 0.63895 .
+
+data:puca01_sisi_kanan a ulos:SisiKanan ;
+    rdfs:label "Sisi kanan (Right Side Panel)" ;
+    ulos:areaRatio 0.0408 ;
+    ulos:bboxHeight 534 ;
+    ulos:bboxWidth 32 ;
+    ulos:bboxX 377 ;
+    ulos:bboxY 245 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "estimated" ;
+    ulos:hasDominantColor data:puca01_sisi_kanan_color1,
+        data:puca01_sisi_kanan_color2,
+        data:puca01_sisi_kanan_color3,
+        data:puca01_sisi_kanan_color4,
+        data:puca01_sisi_kanan_color5 ;
+    ulos:hasShapeFeature data:puca01_sisi_kanan_shape ;
+    ulos:hasTextureFeature data:puca01_sisi_kanan_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_sisi_kanan_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#e5e5e5" ;
+    ulos:proportion 0.3843 ;
+    ulos:rank 1 .
+
+data:puca01_sisi_kanan_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#797979" ;
+    ulos:proportion 0.2407 ;
+    ulos:rank 2 .
+
+data:puca01_sisi_kanan_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#aaadae" ;
+    ulos:proportion 0.2004 ;
+    ulos:rank 3 .
+
+data:puca01_sisi_kanan_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#4e4e4e" ;
+    ulos:proportion 0.1189 ;
+    ulos:rank 4 .
+
+data:puca01_sisi_kanan_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#1a1d1e" ;
+    ulos:proportion 0.0557 ;
+    ulos:rank 5 .
+
+data:puca01_sisi_kanan_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_poligon ;
+    ulos:edgeDensity 0.3243 ;
+    ulos:hasShapeCount data:puca01_sisi_kanan_shape_persegi,
+        data:puca01_sisi_kanan_shape_persegi_panjang,
+        data:puca01_sisi_kanan_shape_poligon,
+        data:puca01_sisi_kanan_shape_zigzag_bintang ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 0.0 ;
+    ulos:lineShare_vertikal 1.0 ;
+    ulos:motifCount 63 ;
+    ulos:motifCoverage 0.3234 ;
+    ulos:repeat_period_x_px 11 ;
+    ulos:repeat_period_y_px 205 ;
+    ulos:repeat_strength_x 0.1011 ;
+    ulos:repeat_strength_y 0.4036 ;
+    ulos:symmetryLeftRight 0.2434 ;
+    ulos:symmetryTopBottom 0.9877 .
+
+data:puca01_sisi_kanan_shape_persegi ulos:shapeCount 3 ;
+    ulos:shapeType ulos:Bentuk_persegi .
+
+data:puca01_sisi_kanan_shape_persegi_panjang ulos:shapeCount 13 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_sisi_kanan_shape_poligon ulos:shapeCount 42 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_sisi_kanan_shape_zigzag_bintang ulos:shapeCount 5 ;
+    ulos:shapeType ulos:Bentuk_zigzag_bintang .
+
+data:puca01_sisi_kanan_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 45 ;
+    ulos:glcm_asm 0.018 ;
+    ulos:glcm_contrast 47.71227 ;
+    ulos:glcm_correlation 0.44933 ;
+    ulos:glcm_dissimilarity 5.05608 ;
+    ulos:glcm_energy 0.13336 ;
+    ulos:glcm_entropy 8.33496 ;
+    ulos:glcm_homogeneity 0.27243 ;
+    ulos:lbpUniformity 0.11364 .
+
+data:puca01_sisi_kiri a ulos:SisiKiri ;
+    rdfs:label "Sisi kiri (Left Side Panel)" ;
+    ulos:areaRatio 0.0408 ;
+    ulos:bboxHeight 534 ;
+    ulos:bboxWidth 32 ;
+    ulos:bboxX 0 ;
+    ulos:bboxY 245 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "estimated" ;
+    ulos:hasDominantColor data:puca01_sisi_kiri_color1,
+        data:puca01_sisi_kiri_color2,
+        data:puca01_sisi_kiri_color3,
+        data:puca01_sisi_kiri_color4,
+        data:puca01_sisi_kiri_color5 ;
+    ulos:hasShapeFeature data:puca01_sisi_kiri_shape ;
+    ulos:hasTextureFeature data:puca01_sisi_kiri_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_sisi_kiri_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#e4e4e4" ;
+    ulos:proportion 0.3892 ;
+    ulos:rank 1 .
+
+data:puca01_sisi_kiri_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#797979" ;
+    ulos:proportion 0.2373 ;
+    ulos:rank 2 .
+
+data:puca01_sisi_kiri_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#a9acad" ;
+    ulos:proportion 0.1979 ;
+    ulos:rank 3 .
+
+data:puca01_sisi_kiri_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#4d4d4d" ;
+    ulos:proportion 0.1196 ;
+    ulos:rank 4 .
+
+data:puca01_sisi_kiri_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#1d1d1d" ;
+    ulos:proportion 0.0561 ;
+    ulos:rank 5 .
+
+data:puca01_sisi_kiri_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_poligon ;
+    ulos:edgeDensity 0.323 ;
+    ulos:hasShapeCount data:puca01_sisi_kiri_shape_persegi,
+        data:puca01_sisi_kiri_shape_persegi_panjang,
+        data:puca01_sisi_kiri_shape_poligon,
+        data:puca01_sisi_kiri_shape_zigzag_bintang ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 0.0 ;
+    ulos:lineShare_vertikal 1.0 ;
+    ulos:motifCount 49 ;
+    ulos:motifCoverage 0.3057 ;
+    ulos:repeat_period_x_px 11 ;
+    ulos:repeat_period_y_px 205 ;
+    ulos:repeat_strength_x 0.1387 ;
+    ulos:repeat_strength_y 0.403 ;
+    ulos:symmetryLeftRight 0.2328 ;
+    ulos:symmetryTopBottom 0.9878 .
+
+data:puca01_sisi_kiri_shape_persegi ulos:shapeCount 3 ;
+    ulos:shapeType ulos:Bentuk_persegi .
+
+data:puca01_sisi_kiri_shape_persegi_panjang ulos:shapeCount 11 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_sisi_kiri_shape_poligon ulos:shapeCount 34 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_sisi_kiri_shape_zigzag_bintang ulos:shapeCount 1 ;
+    ulos:shapeType ulos:Bentuk_zigzag_bintang .
+
+data:puca01_sisi_kiri_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 135 ;
+    ulos:glcm_asm 0.01759 ;
+    ulos:glcm_contrast 48.0496 ;
+    ulos:glcm_correlation 0.44722 ;
+    ulos:glcm_dissimilarity 5.07573 ;
+    ulos:glcm_energy 0.13183 ;
+    ulos:glcm_entropy 8.35423 ;
+    ulos:glcm_homogeneity 0.27066 ;
+    ulos:lbpUniformity 0.11345 .
+
+data:puca01_ujung_atas a ulos:UjungAtas ;
+    rdfs:label "Bagian ujung (End Field)" ;
+    ulos:areaRatio 0.1953 ;
+    ulos:bboxHeight 200 ;
+    ulos:bboxWidth 409 ;
+    ulos:bboxX 0 ;
+    ulos:bboxY 30 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "detected" ;
+    ulos:hasDominantColor data:puca01_ujung_atas_color1,
+        data:puca01_ujung_atas_color2,
+        data:puca01_ujung_atas_color3,
+        data:puca01_ujung_atas_color4,
+        data:puca01_ujung_atas_color5 ;
+    ulos:hasShapeFeature data:puca01_ujung_atas_shape ;
+    ulos:hasTextureFeature data:puca01_ujung_atas_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_ujung_atas_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#e8e8e8" ;
+    ulos:proportion 0.5837 ;
+    ulos:rank 1 .
+
+data:puca01_ujung_atas_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#b5b5b5" ;
+    ulos:proportion 0.1793 ;
+    ulos:rank 2 .
+
+data:puca01_ujung_atas_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#838383" ;
+    ulos:proportion 0.1364 ;
+    ulos:rank 3 .
+
+data:puca01_ujung_atas_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#515151" ;
+    ulos:proportion 0.0693 ;
+    ulos:rank 4 .
+
+data:puca01_ujung_atas_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#1a1a1a" ;
+    ulos:proportion 0.0312 ;
+    ulos:rank 5 .
+
+data:puca01_ujung_atas_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_poligon ;
+    ulos:edgeDensity 0.2378 ;
+    ulos:hasShapeCount data:puca01_ujung_atas_shape_persegi_panjang,
+        data:puca01_ujung_atas_shape_poligon,
+        data:puca01_ujung_atas_shape_zigzag_bintang ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 1.0 ;
+    ulos:lineShare_vertikal 0.0 ;
+    ulos:motifCount 43 ;
+    ulos:motifCoverage 0.3752 ;
+    ulos:repeat_period_x_px 41 ;
+    ulos:repeat_period_y_px 76 ;
+    ulos:repeat_strength_x 0.719 ;
+    ulos:repeat_strength_y 0.1646 ;
+    ulos:symmetryLeftRight 0.9333 ;
+    ulos:symmetryTopBottom -0.0781 .
+
+data:puca01_ujung_atas_shape_persegi_panjang ulos:shapeCount 1 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_ujung_atas_shape_poligon ulos:shapeCount 36 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_ujung_atas_shape_zigzag_bintang ulos:shapeCount 6 ;
+    ulos:shapeType ulos:Bentuk_zigzag_bintang .
+
+data:puca01_ujung_atas_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 90 ;
+    ulos:glcm_asm 0.181 ;
+    ulos:glcm_contrast 51.07087 ;
+    ulos:glcm_correlation 0.50366 ;
+    ulos:glcm_dissimilarity 4.14274 ;
+    ulos:glcm_energy 0.42466 ;
+    ulos:glcm_entropy 6.0887 ;
+    ulos:glcm_homogeneity 0.51582 ;
+    ulos:lbpUniformity 0.22582 .
+
+data:puca01_ujung_bawah a ulos:UjungBawah ;
+    rdfs:label "Bagian ujung (End Field)" ;
+    ulos:areaRatio 0.1953 ;
+    ulos:bboxHeight 200 ;
+    ulos:bboxWidth 409 ;
+    ulos:bboxX 0 ;
+    ulos:bboxY 794 ;
+    ulos:colorfulness 0.0 ;
+    ulos:detectionMethod "detected" ;
+    ulos:hasDominantColor data:puca01_ujung_bawah_color1,
+        data:puca01_ujung_bawah_color2,
+        data:puca01_ujung_bawah_color3,
+        data:puca01_ujung_bawah_color4,
+        data:puca01_ujung_bawah_color5 ;
+    ulos:hasShapeFeature data:puca01_ujung_bawah_shape ;
+    ulos:hasTextureFeature data:puca01_ujung_bawah_texture ;
+    prov:wasGeneratedBy data:extraction_puca01 .
+
+data:puca01_ujung_bawah_color1 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_putih ;
+    ulos:colorName "putih" ;
+    ulos:hexValue "#e8e8e8" ;
+    ulos:proportion 0.5817 ;
+    ulos:rank 1 .
+
+data:puca01_ujung_bawah_color2 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_muda ;
+    ulos:colorName "abu_muda" ;
+    ulos:hexValue "#b3b7b8" ;
+    ulos:proportion 0.18 ;
+    ulos:rank 2 .
+
+data:puca01_ujung_bawah_color3 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_abu ;
+    ulos:colorName "abu_abu" ;
+    ulos:hexValue "#848484" ;
+    ulos:proportion 0.1375 ;
+    ulos:rank 3 .
+
+data:puca01_ujung_bawah_color4 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_abu_tua ;
+    ulos:colorName "abu_tua" ;
+    ulos:hexValue "#515151" ;
+    ulos:proportion 0.0681 ;
+    ulos:rank 4 .
+
+data:puca01_ujung_bawah_color5 a ulos:DominantColor ;
+    ulos:colorCategory ulos:Warna_hitam ;
+    ulos:colorName "hitam" ;
+    ulos:hexValue "#1d1d1d" ;
+    ulos:proportion 0.0327 ;
+    ulos:rank 5 .
+
+data:puca01_ujung_bawah_shape a ulos:ShapeFeature ;
+    ulos:dominantShape ulos:Bentuk_poligon ;
+    ulos:edgeDensity 0.2381 ;
+    ulos:hasShapeCount data:puca01_ujung_bawah_shape_persegi_panjang,
+        data:puca01_ujung_bawah_shape_poligon,
+        data:puca01_ujung_bawah_shape_zigzag_bintang ;
+    ulos:lineShare_diagonal_kanan 0.0 ;
+    ulos:lineShare_diagonal_kiri 0.0 ;
+    ulos:lineShare_horizontal 1.0 ;
+    ulos:lineShare_vertikal 0.0 ;
+    ulos:motifCount 41 ;
+    ulos:motifCoverage 0.3848 ;
+    ulos:repeat_period_x_px 41 ;
+    ulos:repeat_period_y_px 76 ;
+    ulos:repeat_strength_x 0.7181 ;
+    ulos:repeat_strength_y 0.1631 ;
+    ulos:symmetryLeftRight 0.9323 ;
+    ulos:symmetryTopBottom -0.0782 .
+
+data:puca01_ujung_bawah_shape_persegi_panjang ulos:shapeCount 2 ;
+    ulos:shapeType ulos:Bentuk_persegi_panjang .
+
+data:puca01_ujung_bawah_shape_poligon ulos:shapeCount 33 ;
+    ulos:shapeType ulos:Bentuk_poligon .
+
+data:puca01_ujung_bawah_shape_zigzag_bintang ulos:shapeCount 6 ;
+    ulos:shapeType ulos:Bentuk_zigzag_bintang .
+
+data:puca01_ujung_bawah_texture a ulos:TextureFeature ;
+    ulos:dominantOrientationDeg 90 ;
+    ulos:glcm_asm 0.1807 ;
+    ulos:glcm_contrast 51.11442 ;
+    ulos:glcm_correlation 0.50295 ;
+    ulos:glcm_dissimilarity 4.14276 ;
+    ulos:glcm_energy 0.42431 ;
+    ulos:glcm_entropy 6.09258 ;
+    ulos:glcm_homogeneity 0.51553 ;
+    ulos:lbpUniformity 0.22539 .
+
+ulos:BadanTengah rdfs:label "Badan tengah (Central Field)" ;
+    rdfs:subClassOf ulos:Zone .
+
+ulos:FeatureExtraction rdfs:subClassOf prov:Activity .
+
+ulos:PembatasAtas rdfs:subClassOf ulos:Pembatas .
+
+ulos:PembatasBawah rdfs:subClassOf ulos:Pembatas .
+
+ulos:PembatasKanan rdfs:subClassOf ulos:Pembatas .
+
+ulos:PembatasKiri rdfs:subClassOf ulos:Pembatas .
+
+ulos:RambuAtas rdfs:subClassOf ulos:Rambu .
+
+ulos:RambuBawah rdfs:subClassOf ulos:Rambu .
+
+ulos:SisiKanan rdfs:label "Sisi kanan (Right Side Panel)" ;
+    rdfs:subClassOf ulos:Zone .
+
+ulos:SisiKiri rdfs:label "Sisi kiri (Left Side Panel)" ;
+    rdfs:subClassOf ulos:Zone .
+
+ulos:UjungAtas rdfs:subClassOf ulos:Ujung .
+
+ulos:UjungBawah rdfs:subClassOf ulos:Ujung .
+
+data:file_puca01 a prov:Entity ;
+    ulos:filePath "C:\\Users\\IVANA\\OneDrive\\Documents\\Tugas-Akhir-1\\TAIF-2026-2027-06\\data\\raw\\ditenun\\motif_asli\\puca\\puca01.png" .
+
+ulos:Rambu rdfs:label "Rumbai (Fringe/Rambu)" ;
+    rdfs:subClassOf ulos:Zone .
+
+ulos:Ujung rdfs:label "Bagian ujung (End Field)" ;
+    rdfs:subClassOf ulos:Zone .
+
+ulos:Pembatas rdfs:label "Batas/pembatas (Border)" ;
+    rdfs:subClassOf ulos:Zone .
+
+data:extraction_puca01 a ulos:FeatureExtraction ;
+    prov:endedAtTime "2026-12-11T08:09:02.178833+00:00"^^xsd:dateTime ;
+    prov:startedAtTime "2026-12-11T08:08:45.433739+00:00"^^xsd:dateTime ;
+    prov:used data:file_puca01 ;
+    prov:wasAssociatedWith data:agent_ulos_extractor .
+
