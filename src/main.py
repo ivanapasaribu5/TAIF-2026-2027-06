@@ -6,6 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from ulos_extractor.grid import draw_chart, repeat_unit
 from ulos_extractor.kg import build_graph
 from ulos_extractor.pipeline import extract
 from ulos_extractor.preprocess import list_images
@@ -34,12 +35,14 @@ def main():
     out_vis = args.output / "zones"
     out_json.mkdir(parents=True, exist_ok=True)
     out_vis.mkdir(parents=True, exist_ok=True)
+    out_grid = args.output / "grid"
+    out_grid.mkdir(parents=True, exist_ok=True)
 
     results, failed = [], []
     for i, path in enumerate(images, 1):
         print(f"[{i}/{len(images)}] {path.name}", end=" ... ", flush=True)
         try:
-            res, vis = extract(path, args.max_side, args.colors, not args.no_crop)
+            res, vis, grid = extract(path, args.max_side, args.colors, not args.no_crop)
         except Exception as e:
             print(f"gagal ({e})")
             failed.append(str(path))
@@ -49,9 +52,17 @@ def main():
         ok, buf = cv2.imencode(".png", vis)
         if ok:
             buf.tofile(str(out_vis / f"{stem}_zones.png"))
+        np.savetxt(out_grid / f"{stem}_cells.csv", grid["cells"], fmt="%d", delimiter=",")
+        charts = {"kristik": grid["cells"], "kristik_unit": repeat_unit(grid["cells"], res["grid"]["repeat_unit_cells"])}
+        for suffix, cells in charts.items():
+            if cells is None:
+                continue
+            ok, buf = cv2.imencode(".png", draw_chart(cells, grid["palette"]))
+            if ok:
+                buf.tofile(str(out_grid / f"{stem}_{suffix}.png"))
         results.append(res)
         top = res["global_features"]["color"]["dominant_colors"][0]
-        print(f"ok | zona={len(res['zones'])} | warna utama={top['name']} {top['hex']}")
+        print(f"ok | grid={res['grid']['grid_cols']}x{res['grid']['grid_rows']} sel | zona={len(res['zones'])} | warna utama={top['name']} {top['hex']}")
 
     (args.output / "summary.json").write_text(json.dumps({
         "total": len(images), "success": len(results), "failed": failed,

@@ -75,13 +75,36 @@ def _add_features(g: Graph, node: URIRef, feats: dict, base: str):
             g.add((sf, ULOS[k], _lit(p[k])))
 
 
+def _add_grid(g: Graph, node: URIRef, grid: dict, base: str):
+    gf = DATA[f"{base}_grid"]
+    g.add((node, ULOS.hasGridFeature, gf))
+    g.add((gf, RDF.type, ULOS.GridFeature))
+    for k in ("grid_cols", "grid_rows", "n_colors", "foreground_ratio"):
+        g.add((gf, ULOS[k], _lit(grid[k])))
+    g.add((gf, ULOS.cellWidthPx, _lit(grid["cell_px"][0])))
+    g.add((gf, ULOS.cellHeightPx, _lit(grid["cell_px"][1])))
+    ru = grid["repeat_unit_cells"]
+    if ru["x"] is not None:
+        g.add((gf, ULOS.repeatUnitCols, _lit(ru["x"])))
+    if ru["y"] is not None:
+        g.add((gf, ULOS.repeatUnitRows, _lit(ru["y"])))
+    g.add((gf, ULOS.cellSymmetryLeftRight, _lit(grid["symmetry_cells"]["left_right"])))
+    g.add((gf, ULOS.cellSymmetryTopBottom, _lit(grid["symmetry_cells"]["top_bottom"])))
+    for c in grid["palette"]:
+        n = DATA[f"{base}_grid_color{c['index']}"]
+        g.add((gf, ULOS.hasPaletteColor, n))
+        g.add((n, ULOS.paletteIndex, _lit(c["index"])))
+        g.add((n, ULOS.hexValue, _lit(c["hex"])))
+        g.add((n, ULOS.proportion, _lit(c["proportion"])))
+
+
 def _schema(g: Graph):
     g.add((ULOS.UlosImage, RDF.type, RDFS.Class))
     g.add((ULOS.UlosImage, RDFS.subClassOf, PROV.Entity))
     g.add((ULOS.Zone, RDF.type, RDFS.Class))
     for cls in ZONE_CLASS.values():
         g.add((ULOS[cls], RDFS.subClassOf, ULOS.Zone))
-    for cls in ("DominantColor", "TextureFeature", "ShapeFeature"):
+    for cls in ("DominantColor", "TextureFeature", "ShapeFeature", "GridFeature"):
         g.add((ULOS[cls], RDF.type, RDFS.Class))
     g.add((ULOS.FeatureExtraction, RDFS.subClassOf, PROV.Activity))
 
@@ -118,6 +141,7 @@ def build_graph(results: list[dict]) -> Graph:
         g.add((img, PROV.wasGeneratedBy, act))
         g.add((img, PROV.wasDerivedFrom, src))
         _add_features(g, img, r["global_features"], f"{base}_global")
+        _add_grid(g, img, r["grid"], base)
 
         for zname, z in r["zones"].items():
             zn = DATA[f"{base}_{zname}"]

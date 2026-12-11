@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 
 from .color import color_features
+from .grid import grid_features
 from .preprocess import crop_foreground, load_image, orient_vertical, resize_max
 from .shape import shape_features
 from .texture import texture_features
@@ -19,10 +20,12 @@ def region_features(img: np.ndarray, k_colors: int) -> dict:
     }
 
 
-def extract(path: Path, max_side: int = 1024, k_colors: int = 5, crop: bool = True) -> tuple[dict, np.ndarray]:
+def extract(path: Path, max_side: int = 1024, k_colors: int = 5, crop: bool = True) -> tuple[dict, np.ndarray, dict]:
     started = datetime.now(timezone.utc)
     raw = load_image(path)
     oh, ow = raw.shape[:2]
+    # grid dibaca dari resolusi asli agar ukuran sel tidak rusak oleh resize
+    grid, cells, palette = grid_features(raw)
     img = resize_max(raw, max_side)
     bbox = (0, 0, img.shape[1], img.shape[0])
     if crop:
@@ -44,6 +47,7 @@ def extract(path: Path, max_side: int = 1024, k_colors: int = 5, crop: bool = Tr
             "rotated_90": rotated,
         },
         "global_features": region_features(img, k_colors),
+        "grid": grid,
         "zones": zones,
         "provenance": {
             "software": "TAIF-2026-2027-06 ulos_extractor",
@@ -53,4 +57,4 @@ def extract(path: Path, max_side: int = 1024, k_colors: int = 5, crop: bool = Tr
             "ended_at": datetime.now(timezone.utc).isoformat(),
         },
     }
-    return result, draw_zones(img, zones)
+    return result, draw_zones(img, zones), {"cells": cells, "palette": palette}
