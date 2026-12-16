@@ -121,6 +121,29 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def load_env_file(env_path: Path | None = None) -> dict[str, str]:
+    """Read key=value pairs from workspace .env file without extra dependencies."""
+    p = env_path or (PROJECT_ROOT / ".env")
+    values: dict[str, str] = {}
+    if not p.exists():
+        return values
+    for raw_line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        values[key.strip()] = val.strip().strip('"').strip("'")
+    return values
+
+
+def get_admin_password(env_path: Path | None = None) -> str:
+    """Return ADMIN_PASSWORD from .env (or environment variable)."""
+    import os
+
+    env_vals = load_env_file(env_path)
+    return env_vals.get("ADMIN_PASSWORD") or os.environ.get("ADMIN_PASSWORD") or "admin06"
+
+
 def validate_config_update(current: TA06Config, updates: dict[str, Any]) -> tuple[bool, list[str], TA06Config | None]:
     errors: list[str] = []
     if current.frozen and not updates.get("unfreeze_override", False):

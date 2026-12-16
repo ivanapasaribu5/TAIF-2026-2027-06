@@ -166,10 +166,11 @@ export function KnowledgeGraphPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#788596] absolute left-2.5 top-2.5" />
+          <div className="search-box h-8 w-52 px-2.5">
+            <Search className="w-3.5 h-3.5 text-[#788596] shrink-0" />
             <input
-              className="input-base pl-8 py-1.5 text-xs w-48"
+              type="text"
+              className="text-xs"
               placeholder="Cari node..."
               value={searchNode}
               onChange={(e) => setSearchNode(e.target.value)}

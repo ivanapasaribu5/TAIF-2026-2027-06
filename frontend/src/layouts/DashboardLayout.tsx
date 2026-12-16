@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   BarChart3,
   BookOpen,
   Database,
+  ExternalLink,
   FileText,
   FlaskConical,
   LayoutDashboard,
+  LogOut,
   Menu,
   Network,
   ScanSearch,
@@ -17,66 +19,73 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, authStorage } from '../services/api';
 
 const NAV_GROUPS = [
   {
     label: 'Ringkasan & Data',
     items: [
-      { to: '/', label: 'Dashboard Overview', icon: LayoutDashboard },
-      { to: '/datasets', label: 'Dataset & Desain', icon: Database },
-      { to: '/extract', label: 'Image Extraction', icon: Upload },
+      { to: '/admin', label: 'Dashboard Overview', icon: LayoutDashboard },
+      { to: '/admin/datasets', label: 'Dataset & Desain', icon: Database },
+      { to: '/admin/extract', label: 'Image Extraction', icon: Upload },
     ],
   },
   {
     label: 'Analisis Visual',
     items: [
-      { to: '/inspector', label: 'Image Inspector', icon: ScanSearch },
-      { to: '/features', label: 'Feature Analysis', icon: SlidersHorizontal },
+      { to: '/admin/inspector', label: 'Image Inspector', icon: ScanSearch },
+      { to: '/admin/features', label: 'Feature Analysis', icon: SlidersHorizontal },
     ],
   },
   {
     label: 'Pengetahuan & Output',
     items: [
-      { to: '/knowledge-graph', label: 'Knowledge Graph', icon: Network },
-      { to: '/claims', label: 'Cultural Claims', icon: BookOpen },
-      { to: '/pattern-sheet', label: 'Pattern Sheet', icon: FileText },
+      { to: '/admin/knowledge-graph', label: 'Knowledge Graph', icon: Network },
+      { to: '/admin/claims', label: 'Cultural Claims', icon: BookOpen },
+      { to: '/admin/pattern-sheet', label: 'Pattern Sheet', icon: FileText },
     ],
   },
   {
     label: 'Evaluasi & Sistem',
     items: [
-      { to: '/experiments', label: 'Experiment E1–E6', icon: FlaskConical },
-      { to: '/reports', label: 'Evaluation & Reports', icon: BarChart3 },
-      { to: '/system', label: 'Configuration & System', icon: Settings },
+      { to: '/admin/experiments', label: 'Experiment E1–E6', icon: FlaskConical },
+      { to: '/admin/reports', label: 'Evaluation & Reports', icon: BarChart3 },
+      { to: '/admin/system', label: 'Configuration & System', icon: Settings },
     ],
   },
 ];
 
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'Dashboard Overview',
-  '/datasets': 'Dataset & Desain',
-  '/extract': 'Image Extraction',
-  '/inspector': 'Image Inspector',
-  '/features': 'Feature Analysis',
-  '/knowledge-graph': 'Knowledge Graph Explorer',
-  '/claims': 'Cultural Claims Corpus',
-  '/pattern-sheet': 'Working Pattern Sheet',
-  '/experiments': 'Experiment E1–E6',
-  '/reports': 'Evaluation & Reports',
-  '/system': 'Configuration & System',
+  '/admin': 'Dashboard Overview',
+  '/admin/datasets': 'Dataset & Desain',
+  '/admin/extract': 'Image Extraction',
+  '/admin/inspector': 'Image Inspector',
+  '/admin/features': 'Feature Analysis',
+  '/admin/knowledge-graph': 'Knowledge Graph Explorer',
+  '/admin/claims': 'Cultural Claims Corpus',
+  '/admin/pattern-sheet': 'Working Pattern Sheet',
+  '/admin/experiments': 'Experiment E1–E6',
+  '/admin/reports': 'Evaluation & Reports',
+  '/admin/system': 'Configuration & System',
 };
 
 export function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const { data: health, isError } = useQuery({
     queryKey: ['health'],
     queryFn: api.health,
     refetchInterval: 15000,
   });
 
-  const currentTitle = ROUTE_TITLES[location.pathname] || 'TA06 Research Workspace';
+  const handleLogout = async () => {
+    await api.authLogout().catch(() => {});
+    authStorage.clearToken();
+    navigate('/admin/login', { replace: true });
+  };
+
+  const currentTitle = ROUTE_TITLES[location.pathname] || 'UlosGraph Admin';
 
   return (
     <div className="min-h-screen flex bg-[#F7F8FA] text-[#263445]">
@@ -96,12 +105,10 @@ export function DashboardLayout() {
       >
         <div className="h-16 px-5 flex items-center justify-between border-b border-[#E7EBF0]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#233B59] text-white flex items-center justify-center font-bold text-xs tracking-wider">
-              TA06
-            </div>
+            <img src="/favicon.svg" alt="UlosGraph" className="w-8 h-8 rounded-lg" />
             <div className="leading-tight">
-              <div className="text-sm font-semibold text-[#263445]">TA06 Research</div>
-              <div className="text-[11px] text-[#788596]">DiTenun Workspace</div>
+              <div className="text-sm font-semibold text-[#263445]">UlosGraph</div>
+              <div className="text-[11px] text-[#788596]">DiTenun Admin Console</div>
             </div>
           </div>
           <button
@@ -126,7 +133,7 @@ export function DashboardLayout() {
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      end={item.to === '/'}
+                      end={item.to === '/admin'}
                       onClick={() => setSidebarOpen(false)}
                       className={({ isActive }) =>
                         `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -165,7 +172,7 @@ export function DashboardLayout() {
               <Menu className="w-4 h-4" />
             </button>
             <div>
-              <div className="text-[11px] text-[#788596]">TA06 Research Workspace / {currentTitle}</div>
+              <div className="text-[11px] text-[#788596]">UlosGraph / {currentTitle}</div>
               <div className="text-sm font-semibold text-[#263445]">{currentTitle}</div>
             </div>
           </div>
@@ -183,17 +190,23 @@ export function DashboardLayout() {
                 <span className="font-semibold text-[#233B59]">{health.oxigraph_stats.total_quads}</span>
               </div>
             )}
+            <Link to="/" className="btn-outline py-1 px-2.5 text-xs">
+              <ExternalLink className="w-3.5 h-3.5" /> Landing Page
+            </Link>
+            <button onClick={handleLogout} className="btn-outline py-1 px-2.5 text-xs text-[#C45E5E] hover:bg-[#FDEFEF]">
+              <LogOut className="w-3.5 h-3.5" /> Keluar
+            </button>
           </div>
         </header>
 
-        {/* Main Content */}
-        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+        {/* Main Content (Full Width) */}
+        <main className="flex-1 p-5 lg:p-8 w-full">
           <Outlet />
         </main>
 
         {/* Footer */}
         <footer className="border-t border-[#E7EBF0] bg-white px-6 py-3 text-xs text-[#788596] flex flex-wrap items-center justify-between gap-2">
-          <span>TA06 Research Workspace v{health?.version || '1.0.0'} — Light Minimalist Research Dashboard</span>
+          <span>UlosGraph v{health?.version || '1.0.0'} — ModulLidi & Ulospedia Knowledge Engine</span>
           <span>
             Konfigurasi: v{health?.config_version || '1.0.0'} • DuckDB: {health?.duckdb_exists ? 'Terhubung' : 'Belum diinisialisasi'} • Oxigraph: Aktif
           </span>

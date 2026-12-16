@@ -177,13 +177,13 @@ export function ExtractionPage() {
                   </div>
                   <div className="flex gap-3 pt-1">
                     <Link
-                      to={`/inspector?profile=${encodeURIComponent(extractMutation.data.data.profile.profile_id)}`}
+                      to={`/admin/inspector?profile=${encodeURIComponent(extractMutation.data.data.profile.profile_id)}`}
                       className="text-[#233B59] font-semibold underline"
                     >
                       Buka di Image Inspector →
                     </Link>
                     <Link
-                      to={`/features?profile=${encodeURIComponent(extractMutation.data.data.profile.profile_id)}`}
+                      to={`/admin/features?profile=${encodeURIComponent(extractMutation.data.data.profile.profile_id)}`}
                       className="text-[#39877F] font-semibold underline"
                     >
                       Lihat Feature Analysis →

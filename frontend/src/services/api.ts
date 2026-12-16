@@ -1,16 +1,33 @@
 // API client connecting TA06 Research Workspace strictly to real FastAPI backend
 
 const API_BASE = '/api';
+const TOKEN_KEY = 'ta06_admin_token';
+
+export const authStorage = {
+  getToken: () => sessionStorage.getItem(TOKEN_KEY) || '',
+  setToken: (t: string) => sessionStorage.setItem(TOKEN_KEY, t),
+  clearToken: () => sessionStorage.removeItem(TOKEN_KEY),
+};
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, init);
+  const token = authStorage.getToken();
+  const headers = new Headers(init?.headers || {});
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (!res.ok) {
+    const rawText = await res.text().catch(() => '');
     let msg = `HTTP ${res.status}`;
-    try {
-      const body = await res.json();
-      msg = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail || body);
-    } catch {
-      msg = await res.text();
+    if (rawText) {
+      try {
+        const body = JSON.parse(rawText);
+        msg = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail || body);
+      } catch {
+        msg = rawText;
+      }
+    } else if (res.status >= 500) {
+      msg = `Backend FastAPI tidak merespons (HTTP ${res.status}). Pastikan server backend berjalan di http://127.0.0.1:8001.`;
     }
     throw new Error(msg);
   }
@@ -18,8 +35,36 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  authLogin: (password: string) =>
+    request<{ authenticated: boolean; token: string; role: string }>('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    }),
+  authMe: () => request<{ authenticated: boolean; role?: string }>('/auth/me'),
+  authLogout: () => request<{ authenticated: boolean }>('/auth/logout', { method: 'POST' }),
+
+  publicShowcase: (params: { ulos_type?: string; search?: string } = {}) => {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v && v !== 'all') as [string, string][]
+    ).toString();
+    return request<any>(`/public/showcase${qs ? `?${qs}` : ''}`);
+  },
+
   health: () => request<any>('/health'),
   dashboardSummary: () => request<any>('/dashboard/summary'),
+  syncPreview: (includeUserImages = false) =>
+    request<any>(`/sync/preview?include_user_images=${includeUserImages ? 'true' : 'false'}`),
+  syncAuto: (body: { limit_new?: number; include_live_ulospedia_api?: boolean; include_user_images?: boolean } = {}) =>
+    request<any>('/sync/auto', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        limit_new: body.limit_new ?? 12,
+        include_live_ulospedia_api: body.include_live_ulospedia_api ?? true,
+        include_user_images: body.include_user_images ?? false,
+      }),
+    }),
 
   listDesigns: (params: Record<string, string> = {}) => {
     const qs = new URLSearchParams(
