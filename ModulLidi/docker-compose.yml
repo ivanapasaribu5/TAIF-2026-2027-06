@@ -1,0 +1,77 @@
+version: "3.9"
+
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: ditenun-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-secret}
+      MYSQL_DATABASE: ${DB_NAME:-ditenun}
+      MYSQL_TCP_PORT: 3306
+    ports:
+      - "${DB_PORT:-3308}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      default:
+        aliases:
+          - db
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_ROOT_PASSWORD:-secret}"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  django:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ditenun-django
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py collectstatic --noinput &&
+             python manage.py seed_accounts &&
+             python manage.py seed_characteristics &&
+             python manage.py seed_colors &&
+             python manage.py runserver 0.0.0.0:8000"
+    restart: unless-stopped
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: mysql-db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-ditenun}
+      DB_USER: root
+      DB_PASSWORD: ${DB_ROOT_PASSWORD:-secret}
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-secret}
+      APP_DATABASE_DSN: root:${DB_ROOT_PASSWORD:-secret}@tcp(db:3306)/${DB_NAME:-ditenun}?parseTime=true
+      DJANGO_SETTINGS_MODULE: Website.settings
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+
+  editor-ui:
+    image: node:20-alpine
+    container_name: ditenun-editor-ui
+    working_dir: /app/editor-ui
+    command: sh -c "npm install --legacy-peer-deps && npm run dev"
+    restart: unless-stopped
+    volumes:
+      - .:/app
+      - /app/editor-ui/node_modules
+      - /app/editor-ui/.next
+    ports:
+      - "3000:3000"
+    environment:
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+      NEXT_DISABLE_TURBOPACK: "1"
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    depends_on:
+      - django
+
+volumes:
+  mysql-data:
