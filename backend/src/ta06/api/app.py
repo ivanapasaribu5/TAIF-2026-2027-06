@@ -1,0 +1,593 @@
+"""FastAPI application connecting TA06 Research Workspace frontend to real Python backend."""
+
+from __future__ import annotations
+
+import json
+import logging
+import shutil
+import uuid
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, PlainTextResponse
+from pydantic import BaseModel, Field
+
+from ta06 import __version__
+from ta06.adapters.modullidi_adapter import ModulLidiAdapter
+from ta06.adapters.ulospedia_adapter import UlospediaAdapter
+from ta06.config import (
+    RuntimePaths,
+    load_config,
+    save_config,
+    utc_now_iso,
+    validate_config_update,
+)
+from ta06.cultural_claims.service import CulturalClaimsService
+from ta06.evaluation.experiments import EvaluationRunner
+from ta06.extraction.pipeline import run_extraction_pipeline
+from ta06.knowledge_graph.competency_queries import COMPETENCY_QUERIES, list_competency_queries
+from ta06.knowledge_graph.oxigraph_store import OxigraphKGStore
+from ta06.pattern_sheet.generator import generate_pattern_sheet_pdf
+from ta06.storage.duckdb_store import DuckDBStore
+
+
+# --- Request Models ---
+class SparqlQueryRequest(BaseModel):
+    sparql: str = Field(..., min_length=10)
+
+
+class CreateClaimRequest(BaseModel):
+    ulos_type: str = Field(..., min_length=1)
+    category: str = Field(..., min_length=1)
+    statement: str = Field(..., min_length=5)
+    source_title: str = Field(..., min_length=2)
+    source_type: str = Field(default="literatur_akademik")
+    source_locator: str = Field(..., min_length=2)
+    page_or_line: str | None = None
+    quote: str = Field(..., min_length=2)
+    context: str = Field(default="")
+    relation_type: str = Field(default="mendukung")
+    related_claim_id: str | None = None
+    author: str = ""
+    year: str = ""
+    reviewer: str = Field(default="peneliti")
+
+
+class TransitionClaimRequest(BaseModel):
+    new_status: str = Field(..., pattern="^(Tercatat|Bersumber|Terkonfirmasi)$")
+    reviewer: str = Field(..., min_length=2)
+    evidence_note: str = Field(..., min_length=5)
+
+
+class DesignReviewRequest(BaseModel):
+    reviewer_name: str = Field(..., min_length=2)
+    reviewer_role: str = Field(default="penenun")
+    type_verdict: str = Field(..., pattern="^(sesuai|tidak_sesuai|tidak_yakin)$")
+    motif_verdict: str = Field(..., pattern="^(sesuai|tidak_sesuai|tidak_yakin)$")
+    color_verdict: str = Field(..., pattern="^(sesuai|tidak_sesuai|tidak_yakin)$")
+    notes: str = ""
+
+
+class PatternSheetRequest(BaseModel):
+    design_id: str
+    physical_params: dict[str, Any] | None = None
+
+
+class ConfigUpdateRequest(BaseModel):
+    updates: dict[str, Any]
+    dry_run: bool = False
+
+
+class ImportModulLidiBatchRequest(BaseModel):
+    ulos_types: list[str] = Field(default_factory=lambda: ["Harungguan", "Sadum", "Puca"])
+    limit_per_type: int = Field(default=3, ge=1, le=50)
+    dataset_group: str = Field(default="A")
+
+
+def create_app(paths: RuntimePaths | None = None) -> FastAPI:
+    rt = paths or RuntimePaths()
+    rt.ensure_dirs()
+
+    # File + console logging
+    log_file = rt.logs_dir / "ta06_api.log"
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        handlers=[logging.FileHandler(log_file, encoding="utf-8"), logging.StreamHandler()],
+    )
+    logger = logging.getLogger("ta06.api")
+
+    store = DuckDBStore(rt.duckdb_path)
+    kg = OxigraphKGStore(rt.oxigraph_dir)
+    claims_svc = CulturalClaimsService(store, kg, rt.ulospedia_dir)
+    modullidi = ModulLidiAdapter(rt.modullidi_dir)
+    ulospedia = UlospediaAdapter(rt.ulospedia_dir)
+    state = {"config": load_config()}
+    store.record_config(state["config"])
+
+    app = FastAPI(
+        title="TA06 Research Workspace API",
+        description="Visual Feature Extraction & Cultural Knowledge Graph for DiTenun",
+        version=__version__,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # ------------------------------------------------------------------
+    # 1. Health & Dashboard Overview
+    # ------------------------------------------------------------------
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        return {
+            "status": "healthy",
+            "version": __version__,
+            "config_version": state["config"].config_version,
+            "timestamp": utc_now_iso(),
+            "duckdb_exists": rt.duckdb_path.exists(),
+            "oxigraph_stats": kg.stats(),
+        }
+
+    @app.get("/api/dashboard/summary")
+    def dashboard_summary() -> dict[str, Any]:
+        summary = store.get_dashboard_summary()
+        summary["kg_stats"] = kg.stats()
+        summary["recent_runs"] = store.list_extraction_runs(limit=10)
+        summary["config_version"] = state["config"].config_version
+        return summary
+
+    # ------------------------------------------------------------------
+    # 2. Dataset & Designs
+    # ------------------------------------------------------------------
+    @app.get("/api/designs")
+    def list_designs(
+        search: str | None = None,
+        ulos_type: str | None = None,
+        origin_function: str | None = None,
+        dataset_group: str | None = None,
+        image_format: str | None = None,
+        verification_status: str | None = None,
+    ) -> dict[str, Any]:
+        items = store.list_designs(
+            search=search,
+            ulos_type=ulos_type,
+            origin_function=origin_function,
+            dataset_group=dataset_group,
+            image_format=image_format,
+            verification_status=verification_status,
+        )
+        return {"items": items, "total": len(items)}
+
+    @app.get("/api/designs/{design_id}")
+    def get_design_detail(design_id: str) -> dict[str, Any]:
+        designs = store.list_designs(search=design_id)
+        match = next((d for d in designs if d["design_id"] == design_id), None)
+        if not match:
+            raise HTTPException(status_code=404, detail=f"Desain '{design_id}' tidak ditemukan.")
+        profiles = store.list_feature_profiles(design_id=design_id)
+        latest = store.get_latest_profile_for_design(design_id)
+        reviews = store.list_design_reviews(design_id)
+        sheets = store.list_pattern_sheets(design_id)
+        return {
+            "design": match,
+            "profiles": profiles,
+            "latest_profile": latest.model_dump() if latest else None,
+            "reviews": reviews,
+            "pattern_sheets": sheets,
+        }
+
+    @app.get("/api/designs/{design_id}/image")
+    def get_design_image(design_id: str):
+        designs = store.list_designs(search=design_id)
+        match = next((d for d in designs if d["design_id"] == design_id), None)
+        if not match or not match.get("file_path"):
+            raise HTTPException(status_code=404, detail="Gambar desain tidak ditemukan.")
+        p = Path(match["file_path"])
+        if not p.exists():
+            raise HTTPException(status_code=404, detail=f"File gambar tidak ditemukan di disk: {p}")
+        return FileResponse(str(p))
+
+    @app.post("/api/designs/{design_id}/reviews")
+    def add_review(design_id: str, req: DesignReviewRequest) -> dict[str, Any]:
+        rid = store.add_design_review(
+            design_id=design_id,
+            reviewer_name=req.reviewer_name,
+            reviewer_role=req.reviewer_role,
+            type_verdict=req.type_verdict,
+            motif_verdict=req.motif_verdict,
+            color_verdict=req.color_verdict,
+            notes=req.notes,
+        )
+        return {"review_id": rid, "reviews": store.list_design_reviews(design_id)}
+
+    # ------------------------------------------------------------------
+    # 3. Extraction (Single, Batch Upload, & ModulLidi Repo Batch)
+    # ------------------------------------------------------------------
+    @app.post("/api/extract/upload")
+    async def extract_uploaded_image(
+        file: UploadFile = File(...),
+        design_id: str = Form(""),
+        ulos_type: str = Form("Harungguan"),
+        origin_function: str = Form("modul_lidi"),
+        dataset_group: str = Form("A"),
+    ) -> dict[str, Any]:
+        orig_name = file.filename or f"upload_{uuid.uuid4().hex[:8]}.png"
+        did = design_id.strip() or f"DSN-{Path(orig_name).stem}-{uuid.uuid4().hex[:4]}"
+        save_path = rt.uploads_dir / f"{did}_{orig_name}"
+        with save_path.open("wb") as f:
+            shutil.copyfileobj(file.file, f)
+
+        try:
+            profile = run_extraction_pipeline(
+                image_path=save_path,
+                design_id=did,
+                ulos_type=ulos_type,
+                origin_function=origin_function,
+                dataset_group=dataset_group,
+                config=state["config"],
+                store=store,
+                paths=rt,
+            )
+            shacl_res, quads = kg.ingest_feature_profile(profile)
+            store.mark_profile_kg_valid(profile.profile_id, shacl_res.conforms)
+            logger.info("Extracted %s -> %s (SHACL=%s, quads=%d)", did, profile.profile_id, shacl_res.conforms, quads)
+            return {
+                "profile": profile.model_dump(),
+                "shacl": shacl_res.model_dump(),
+                "kg_quads_added": quads,
+            }
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        except Exception as exc:
+            logger.exception("Extraction failed for %s", did)
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    @app.post("/api/extract/batch-upload")
+    async def extract_batch_upload(
+        files: list[UploadFile] = File(...),
+        ulos_type: str = Form("Harungguan"),
+        origin_function: str = Form("modul_lidi"),
+        dataset_group: str = Form("A"),
+    ) -> dict[str, Any]:
+        results = []
+        errors = []
+        for file in files:
+            orig_name = file.filename or f"upload_{uuid.uuid4().hex[:8]}.png"
+            did = f"DSN-{Path(orig_name).stem}-{uuid.uuid4().hex[:4]}"
+            save_path = rt.uploads_dir / f"{did}_{orig_name}"
+            with save_path.open("wb") as f:
+                shutil.copyfileobj(file.file, f)
+            try:
+                profile = run_extraction_pipeline(
+                    image_path=save_path,
+                    design_id=did,
+                    ulos_type=ulos_type,
+                    origin_function=origin_function,
+                    dataset_group=dataset_group,
+                    config=state["config"],
+                    store=store,
+                    paths=rt,
+                )
+                shacl_res, quads = kg.ingest_feature_profile(profile)
+                store.mark_profile_kg_valid(profile.profile_id, shacl_res.conforms)
+                results.append(
+                    {
+                        "design_id": did,
+                        "profile_id": profile.profile_id,
+                        "recoverability_status": profile.recoverability_status,
+                        "shacl_conforms": shacl_res.conforms,
+                        "kg_quads_added": quads,
+                    }
+                )
+            except Exception as exc:
+                errors.append({"filename": orig_name, "error": str(exc)})
+        return {"processed": len(results), "failed": len(errors), "results": results, "errors": errors}
+
+    @app.post("/api/extract/from-modullidi")
+    def extract_from_modullidi(req: ImportModulLidiBatchRequest) -> dict[str, Any]:
+        """Extract real motif images directly from the local ModulLidi repository."""
+        if not modullidi.is_available():
+            raise HTTPException(status_code=404, detail="Repository ModulLidi tidak ditemukan.")
+        assets = modullidi.list_motif_assets(priority_only=True)
+        colored = modullidi.list_colored_outputs()
+        by_type: dict[str, list[Any]] = {}
+        for a in assets:
+            if a.ulos_type in req.ulos_types:
+                by_type.setdefault(a.ulos_type, []).append(a)
+
+        results = []
+        errors = []
+        for ut, items in by_type.items():
+            for asset in items[: req.limit_per_type]:
+                did = f"ML-{ut[:3].upper()}-{Path(asset.filename).stem}"
+                try:
+                    profile = run_extraction_pipeline(
+                        image_path=Path(asset.path),
+                        design_id=did,
+                        ulos_type=ut,
+                        origin_function="modul_lidi",
+                        dataset_group=req.dataset_group,
+                        config=state["config"],
+                        store=store,
+                        paths=rt,
+                    )
+                    shacl_res, quads = kg.ingest_feature_profile(profile)
+                    store.mark_profile_kg_valid(profile.profile_id, shacl_res.conforms)
+                    results.append(
+                        {
+                            "design_id": did,
+                            "ulos_type": ut,
+                            "profile_id": profile.profile_id,
+                            "recoverability_status": profile.recoverability_status,
+                            "shacl_conforms": shacl_res.conforms,
+                        }
+                    )
+                except Exception as exc:
+                    errors.append({"file": asset.filename, "error": str(exc)})
+
+        for c_asset in colored:
+            if c_asset.ulos_type in req.ulos_types:
+                did = f"ML-CLR-{c_asset.ulos_type[:3].upper()}"
+                try:
+                    profile = run_extraction_pipeline(
+                        image_path=Path(c_asset.path),
+                        design_id=did,
+                        ulos_type=c_asset.ulos_type,
+                        origin_function="modul_pewarnaan",
+                        dataset_group=req.dataset_group,
+                        config=state["config"],
+                        store=store,
+                        paths=rt,
+                    )
+                    shacl_res, quads = kg.ingest_feature_profile(profile)
+                    store.mark_profile_kg_valid(profile.profile_id, shacl_res.conforms)
+                    results.append(
+                        {
+                            "design_id": did,
+                            "ulos_type": c_asset.ulos_type,
+                            "profile_id": profile.profile_id,
+                            "recoverability_status": profile.recoverability_status,
+                            "shacl_conforms": shacl_res.conforms,
+                        }
+                    )
+                except Exception as exc:
+                    errors.append({"file": c_asset.filename, "error": str(exc)})
+
+        return {"processed": len(results), "failed": len(errors), "results": results, "errors": errors}
+
+    @app.get("/api/runs")
+    def list_runs(limit: int = Query(default=50, ge=1, le=500)) -> dict[str, Any]:
+        return {"items": store.list_extraction_runs(limit=limit)}
+
+    # ------------------------------------------------------------------
+    # 4. Feature Profiles & Inspector Data
+    # ------------------------------------------------------------------
+    @app.get("/api/profiles")
+    def list_profiles(design_id: str | None = None, limit: int = 200) -> dict[str, Any]:
+        return {"items": store.list_feature_profiles(design_id=design_id, limit=limit)}
+
+    @app.get("/api/profiles/{profile_id}")
+    def get_profile(profile_id: str) -> dict[str, Any]:
+        prof = store.get_feature_profile(profile_id)
+        if not prof:
+            raise HTTPException(status_code=404, detail=f"Feature Profile '{profile_id}' tidak ditemukan.")
+        return prof.model_dump()
+
+    @app.get("/api/profiles/{profile_id}/grid")
+    def get_profile_grid(profile_id: str) -> dict[str, Any]:
+        prof = store.get_feature_profile(profile_id)
+        if not prof:
+            raise HTTPException(status_code=404, detail="Feature Profile tidak ditemukan.")
+        art_path = Path(prof.grid_reference.artifact_path)
+        if not art_path.exists():
+            raise HTTPException(status_code=404, detail="Artefak grid digital tidak ditemukan.")
+        return json.loads(art_path.read_text(encoding="utf-8"))
+
+    @app.get("/api/profiles/{profile_id}/download")
+    def download_profile_json(profile_id: str):
+        prof = store.get_feature_profile(profile_id)
+        if not prof:
+            raise HTTPException(status_code=404, detail="Feature Profile tidak ditemukan.")
+        p = rt.profiles_dir / f"{profile_id}.json"
+        if not p.exists():
+            p.write_text(prof.model_dump_json(indent=2), encoding="utf-8")
+        return FileResponse(str(p), filename=f"{profile_id}.json", media_type="application/json")
+
+    # ------------------------------------------------------------------
+    # 5. Knowledge Graph, SPARQL & RDF Export
+    # ------------------------------------------------------------------
+    @app.get("/api/kg/stats")
+    def kg_stats() -> dict[str, Any]:
+        return kg.stats()
+
+    @app.get("/api/kg/graph")
+    def kg_graph(
+        layer: str | None = None,
+        entity_type: str | None = None,
+        limit: int = Query(default=200, ge=10, le=1000),
+    ) -> dict[str, Any]:
+        return kg.to_cytoscape_elements(layer_filter=layer, entity_type_filter=entity_type, limit=limit)
+
+    @app.get("/api/kg/competency-queries")
+    def get_competency_queries() -> dict[str, Any]:
+        return {"queries": list_competency_queries()}
+
+    @app.post("/api/kg/competency-queries/{code}/run")
+    def run_competency_query(code: str) -> dict[str, Any]:
+        q = COMPETENCY_QUERIES.get(code.upper())
+        if not q:
+            raise HTTPException(status_code=404, detail=f"Competency query '{code}' tidak ditemukan.")
+        res = kg.query_sparql(q["sparql"])
+        return {"code": q["code"], "title": q["title"], "domain": q["domain"], "sparql": q["sparql"].strip(), "result": res}
+
+    @app.post("/api/kg/sparql")
+    def execute_sparql(req: SparqlQueryRequest) -> dict[str, Any]:
+        try:
+            return kg.query_sparql(req.sparql)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Kesalahan SPARQL: {exc}")
+
+    @app.get("/api/kg/export")
+    def export_rdf(fmt: str = Query(default="nquads", pattern="^(nquads|trig)$")):
+        data = kg.export_rdf(fmt=fmt)
+        ext = "trig" if fmt == "trig" else "nq"
+        return PlainTextResponse(
+            content=data,
+            headers={"Content-Disposition": f'attachment; filename="ta06_knowledge_graph.{ext}"'},
+        )
+
+    # ------------------------------------------------------------------
+    # 6. Cultural Claims & Ulospedia Import
+    # ------------------------------------------------------------------
+    @app.get("/api/claims")
+    def list_claims(ulos_type: str | None = None, status: str | None = None) -> dict[str, Any]:
+        items = store.list_claims(ulos_type=ulos_type, status=status)
+        return {"items": items, "total": len(items), "sources": store.list_sources()}
+
+    @app.post("/api/claims")
+    def create_claim(req: CreateClaimRequest) -> dict[str, Any]:
+        return claims_svc.add_claim(**req.model_dump())
+
+    @app.post("/api/claims/{claim_id}/status")
+    def transition_claim_status(claim_id: str, req: TransitionClaimRequest) -> dict[str, Any]:
+        try:
+            return claims_svc.transition_status(
+                claim_id=claim_id,
+                new_status=req.new_status,
+                reviewer=req.reviewer,
+                evidence_note=req.evidence_note,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/claims/import/ulospedia-repo")
+    def import_ulospedia_repo() -> dict[str, Any]:
+        return claims_svc.import_from_ulospedia_repo()
+
+    @app.post("/api/claims/import/ulospedia-api")
+    def import_ulospedia_api() -> dict[str, Any]:
+        return claims_svc.import_from_ulospedia_api()
+
+    # ------------------------------------------------------------------
+    # 7. Working Pattern Sheet PDF
+    # ------------------------------------------------------------------
+    @app.get("/api/pattern-sheets")
+    def list_pattern_sheets(design_id: str | None = None) -> dict[str, Any]:
+        return {"items": store.list_pattern_sheets(design_id=design_id)}
+
+    @app.post("/api/pattern-sheets/generate")
+    def generate_pattern_sheet(req: PatternSheetRequest) -> dict[str, Any]:
+        try:
+            return generate_pattern_sheet_pdf(
+                design_id=req.design_id,
+                store=store,
+                kg=kg,
+                paths=rt,
+                physical_params=req.physical_params,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.get("/api/pattern-sheets/{sheet_id}/download")
+    def download_pattern_sheet(sheet_id: str):
+        sheets = store.list_pattern_sheets()
+        match = next((s for s in sheets if s["sheet_id"] == sheet_id), None)
+        if not match:
+            raise HTTPException(status_code=404, detail="Lembar pola tidak ditemukan.")
+        p = Path(match["pdf_path"])
+        if not p.exists():
+            raise HTTPException(status_code=404, detail="File PDF tidak ditemukan di disk.")
+        return FileResponse(str(p), filename=p.name, media_type="application/pdf")
+
+    # ------------------------------------------------------------------
+    # 8. Experiments E1-E6 & Evaluation Reports
+    # ------------------------------------------------------------------
+    @app.get("/api/experiments")
+    def list_experiments() -> dict[str, Any]:
+        return {"items": store.list_evaluation_results()}
+
+    @app.post("/api/experiments/{code}/run")
+    def run_experiment(code: str) -> dict[str, Any]:
+        runner = EvaluationRunner(store, kg, state["config"], rt)
+        try:
+            return runner.run_experiment(code)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/experiments/run-all")
+    def run_all_experiments() -> dict[str, Any]:
+        runner = EvaluationRunner(store, kg, state["config"], rt)
+        results = {}
+        for code in ("E1", "E2", "E3", "E4", "E5", "E6"):
+            results[code] = runner.run_experiment(code)
+        return {"results": results}
+
+    @app.get("/api/reports/evaluation")
+    def get_evaluation_report() -> dict[str, Any]:
+        runner = EvaluationRunner(store, kg, state["config"], rt)
+        return runner.build_full_statistical_report()
+
+    @app.get("/api/reports/evaluation/export")
+    def export_evaluation_report():
+        runner = EvaluationRunner(store, kg, state["config"], rt)
+        rep = runner.build_full_statistical_report()
+        return PlainTextResponse(
+            content=json.dumps(rep, indent=2, ensure_ascii=False),
+            media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="ta06_evaluation_report.json"'},
+        )
+
+    # ------------------------------------------------------------------
+    # 9. Configuration & System Info
+    # ------------------------------------------------------------------
+    @app.get("/api/system/info")
+    def system_info() -> dict[str, Any]:
+        logs_tail = []
+        if log_file.exists():
+            lines = log_file.read_text(encoding="utf-8", errors="replace").splitlines()
+            logs_tail = lines[-40:]
+        return {
+            "pipeline_version": __version__,
+            "config": state["config"].model_dump(),
+            "config_hash": state["config"].config_hash(),
+            "config_history": store.list_config_history(),
+            "database": {"path": str(rt.duckdb_path), "exists": rt.duckdb_path.exists()},
+            "oxigraph": kg.stats(),
+            "repositories": {
+                "modullidi": modullidi.status(),
+                "ulospedia": ulospedia.status(),
+            },
+            "palette_reference_count": len(modullidi.load_palette()),
+            "storage_paths": {
+                "outputs": str(rt.outputs_dir),
+                "profiles": str(rt.profiles_dir),
+                "artifacts": str(rt.artifacts_dir),
+                "pattern_sheets": str(rt.pdfs_dir),
+            },
+            "logs_tail": logs_tail,
+        }
+
+    @app.post("/api/system/config")
+    def update_system_config(req: ConfigUpdateRequest) -> dict[str, Any]:
+        ok, errs, new_cfg = validate_config_update(state["config"], req.updates)
+        if not ok or new_cfg is None:
+            raise HTTPException(status_code=400, detail={"errors": errs})
+        if req.dry_run:
+            return {"valid": True, "dry_run": True, "preview_config": new_cfg.model_dump(), "config_hash": new_cfg.config_hash()}
+        save_config(new_cfg)
+        store.record_config(new_cfg)
+        state["config"] = new_cfg
+        return {"valid": True, "dry_run": False, "config": new_cfg.model_dump(), "config_hash": new_cfg.config_hash()}
+
+    return app
+
+
+app = create_app()

@@ -1,0 +1,37 @@
+config_version: "1.0.0"
+pipeline_version: "1.0.0"
+frozen: false
+calibration_dataset: "Kelompok_A"
+notes: "Initial TA06 baseline extraction parameters per specification Section 13."
+
+extraction:
+  cell_size_expected_px: 10
+  cell_uniformity_threshold: 0.80        # Keseragaman isi sel
+  grid_uniformity_threshold: 0.90        # Keseragaman kotak
+  uncertain_cell_ratio_max: 0.20         # Proporsi sel ragu
+  repeat_similarity_threshold: 0.80      # Kemiripan pengulangan
+  small_motif_area_ratio: 0.005          # Ukuran motif kecil
+  max_exact_color_groups: 16             # Maksimal kelompok warna
+  color_merge_delta_e00: 2.5             # Penggabungan warna ΔE00
+  accent_min_area_ratio: 0.02            # Luas aksen
+  accent_min_delta_e00: 10.0             # Beda warna aksen ΔE00
+  palette_candidate_delta_e00: 5.0       # Kandidat palet ΔE00
+  row_profile_change_threshold: 0.30     # Perubahan profil baris
+  min_band_height_rows: 2                # Tinggi lajur minimum
+  motif_similarity_threshold: 0.90       # Kemiripan motif
+  alpha_foreground_threshold: 128        # Ambang transparansi PNG RGBA
+  white_bg_luminance_threshold: 240      # Ambang latar putih bila tanpa alpha
+
+robustness:
+  resize_scales: [0.5, 0.75, 1.5, 2.0]
+  jpeg_qualities: [95, 75, 50]
+  delta_ft_resize_max: 0.02
+  delta_ft_jpeg_max: 0.05
+  not_recoverable_drop_max: 0.05
+  band_motif_stability_min: 0.90
+
+evaluation:
+  bootstrap_iterations: 1000
+  confidence_level: 0.95
+  min_samples_per_ulos_type: 10
+  random_seed: 42
