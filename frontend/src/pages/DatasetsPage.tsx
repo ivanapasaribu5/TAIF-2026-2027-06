@@ -39,14 +39,16 @@ export function DatasetsPage() {
 
   const importModulLidi = useMutation({
     mutationFn: () =>
-      api.extractFromModulLidi({
-        ulos_types: ['Harungguan', 'Sadum', 'Puca'],
-        limit_per_type: 2,
-        dataset_group: 'A',
+      api.syncAuto({
+        limit_new: 15,
+        include_live_ulospedia_api: true,
+        include_user_images: false,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['designs'] });
       qc.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      qc.invalidateQueries({ queryKey: ['sync-preview'] });
+      qc.invalidateQueries({ queryKey: ['claims'] });
       qc.invalidateQueries({ queryKey: ['health'] });
     },
   });
@@ -77,7 +79,7 @@ export function DatasetsPage() {
               <FolderInput className="w-4 h-4" />
               {importModulLidi.isPending ? 'Mengekstrak ModulLidi...' : 'Ekstrak Sampel Nyata ModulLidi'}
             </button>
-            <Link to="/extract" className="btn-primary">
+            <Link to="/admin/extract" className="btn-primary">
               Upload Gambar
             </Link>
           </>
@@ -87,16 +89,19 @@ export function DatasetsPage() {
       {importModulLidi.isError && <ErrorBanner message={(importModulLidi.error as Error).message} />}
       {importModulLidi.isSuccess && (
         <div className="rounded-xl border border-[#C6E6DA] bg-[#EDF7F3] px-4 py-3 text-xs text-[#39866D]">
-          Berhasil mengekstrak {importModulLidi.data.processed} citra nyata dari repository ModulLidi (gagal: {importModulLidi.data.failed}).
+          Sinkronisasi SHA-256 selesai: <b>{importModulLidi.data.modullidi.extracted_new}</b> citra baru diekstrak,{' '}
+          <b>{importModulLidi.data.modullidi.skipped_existing_sha256}</b> dilewati (sudah ada),{' '}
+          <b>{importModulLidi.data.modullidi.pending_remaining}</b> tersisa. Klaim Ulospedia baru:{' '}
+          <b>{importModulLidi.data.ulospedia.repo_imported_new + importModulLidi.data.ulospedia.api_imported_new}</b>.
         </div>
       )}
 
       {/* Filters */}
       <div className="card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#788596] absolute left-3 top-2.5" />
+        <div className="search-box">
+          <Search className="w-4 h-4 text-[#788596] shrink-0" />
           <input
-            className="input-base pl-9"
+            type="text"
             placeholder="Cari Design ID / file..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -175,7 +180,7 @@ export function DatasetsPage() {
                       </button>
                       {d.latest_profile_id && (
                         <Link
-                          to={`/features?profile=${encodeURIComponent(d.latest_profile_id)}`}
+                          to={`/admin/features?profile=${encodeURIComponent(d.latest_profile_id)}`}
                           className="text-[#39877F] hover:underline font-medium"
                         >
                           Profil

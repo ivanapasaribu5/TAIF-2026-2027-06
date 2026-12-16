@@ -205,3 +205,75 @@ class ModulLidiAdapter:
                     )
                 )
         return assets
+
+    def discover_all_outputs(self, include_user_images: bool = False) -> list[dict[str, Any]]:
+        """Discover all extractable images from ModulLidi with inferred metadata."""
+        discovered: list[dict[str, Any]] = []
+
+        # 1. Colored outputs (Modul Pewarnaan)
+        for asset in self.list_colored_outputs():
+            discovered.append(
+                {
+                    "path": asset.path,
+                    "filename": asset.filename,
+                    "ulos_type": asset.ulos_type,
+                    "origin_function": "modul_pewarnaan",
+                    "dataset_group": "A",
+                    "design_id_prefix": f"ML-CLR-{asset.ulos_type[:3].upper()}",
+                }
+            )
+
+        # 2. Priority source motifs (Harungguan, Sadum, Puca — 94 images)
+        for asset in self.list_motif_assets(priority_only=True):
+            discovered.append(
+                {
+                    "path": asset.path,
+                    "filename": asset.filename,
+                    "ulos_type": asset.ulos_type,
+                    "origin_function": "modul_lidi",
+                    "dataset_group": "A",
+                    "design_id_prefix": f"ML-{asset.ulos_type[:3].upper()}",
+                }
+            )
+
+        # 3. Runtime Django media/ outputs (if ModulLidi Django app has generated new files)
+        media_dir = self.repo_dir / "media"
+        if media_dir.exists():
+            for img_path in sorted(media_dir.rglob("*")):
+                if img_path.is_file() and img_path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+                    lower_name = img_path.stem.lower()
+                    ulos_type = "Lainnya"
+                    for cand in ("Harungguan", "Sadum", "Puca"):
+                        if cand.lower() in lower_name:
+                            ulos_type = cand
+                            break
+                    origin = "modul_pewarnaan" if "color" in lower_name else "modul_lidi"
+                    discovered.append(
+                        {
+                            "path": str(img_path),
+                            "filename": img_path.name,
+                            "ulos_type": ulos_type,
+                            "origin_function": origin,
+                            "dataset_group": "B",
+                            "design_id_prefix": "ML-MEDIA",
+                        }
+                    )
+
+        # 4. Optional historical user outputs in ModulLidi/Image/
+        if include_user_images:
+            img_dir = self.repo_dir / "Image"
+            if img_dir.exists():
+                for img_path in sorted(img_dir.rglob("*")):
+                    if img_path.is_file() and img_path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+                        discovered.append(
+                            {
+                                "path": str(img_path),
+                                "filename": img_path.name,
+                                "ulos_type": "Lainnya",
+                                "origin_function": "modul_lidi",
+                                "dataset_group": "B",
+                                "design_id_prefix": "ML-USR",
+                            }
+                        )
+
+        return discovered

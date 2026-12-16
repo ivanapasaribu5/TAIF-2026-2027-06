@@ -382,6 +382,13 @@ class DuckDBStore:
         )
         return image_id
 
+    def get_existing_image_hashes(self) -> set[str]:
+        """Return SHA-256 hashes of all images that already have a completed Feature Profile."""
+        rows = self._fetchall_dicts(
+            "SELECT DISTINCT image_hash FROM feature_profiles WHERE image_hash IS NOT NULL AND image_hash != ''"
+        )
+        return {str(r["image_hash"]) for r in rows}
+
     def list_designs(
         self,
         search: str | None = None,

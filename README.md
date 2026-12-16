@@ -68,7 +68,7 @@ python -m ta06.cli.main evaluate ALL
 cd frontend
 npm install
 npm run dev
-# Buka http://localhost:5173 (proxy /api otomatis ke http://127.0.0.1:8001)
+# Buka http://localhost:5180 (proxy /api otomatis ke http://127.0.0.1:8001)
 ```
 
 ---

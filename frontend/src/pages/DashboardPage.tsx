@@ -1,15 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  ArrowRight,
+  BookOpen,
   CheckCircle2,
   Database,
   FileText,
   Layers,
   Network,
-  Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import {
   Bar,
@@ -27,10 +27,28 @@ import { EmptyState, ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from
 const CHART_COLORS = ['#233B59', '#39877F', '#7198BB', '#C18B43', '#39866D'];
 
 export function DashboardPage() {
+  const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ['dashboard-summary'],
     queryFn: api.dashboardSummary,
     refetchInterval: 10000,
+  });
+
+  const { data: syncPrev } = useQuery({
+    queryKey: ['sync-preview'],
+    queryFn: () => api.syncPreview(false),
+    refetchInterval: 30000,
+  });
+
+  const autoSync = useMutation({
+    mutationFn: () => api.syncAuto({ limit_new: 12, include_live_ulospedia_api: true }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      qc.invalidateQueries({ queryKey: ['sync-preview'] });
+      qc.invalidateQueries({ queryKey: ['designs'] });
+      qc.invalidateQueries({ queryKey: ['claims'] });
+      qc.invalidateQueries({ queryKey: ['health'] });
+    },
   });
 
   if (isLoading) return <LoadingSpinner />;
@@ -50,7 +68,7 @@ export function DashboardPage() {
     { label: 'Fitur Exact', value: kpis.exact_features, accent: 'text-[#39866D]' },
     { label: 'Fitur Approximate', value: kpis.approximate_features, accent: 'text-[#C18B43]' },
     { label: 'Fitur Not Recoverable', value: kpis.not_recoverable_features, accent: 'text-[#C45E5E]' },
-    { label: 'Klaim Budaya', value: kpis.total_claims, icon: Sparkles },
+    { label: 'Klaim Budaya', value: kpis.total_claims, icon: BookOpen },
     { label: 'Graf SHACL Valid', value: kpis.valid_graphs, icon: Network },
     { label: 'Draf Lembar Pola PDF', value: kpis.total_pattern_sheets, icon: FileText },
   ];
@@ -62,16 +80,47 @@ export function DashboardPage() {
         description="Kondisi aktual penelitian TA06 berdasarkan data langsung dari DuckDB dan Knowledge Graph Oxigraph."
         actions={
           <>
-            <Link to="/extract" className="btn-primary">
-              Jalankan Ekstraksi
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link to="/experiments" className="btn-outline">
+            <button
+              className="btn-teal"
+              onClick={() => autoSync.mutate()}
+              disabled={autoSync.isPending}
+            >
+              <RefreshCw className={`w-4 h-4 ${autoSync.isPending ? 'animate-spin' : ''}`} />
+              {autoSync.isPending
+                ? 'Menyinkronkan ModulLidi + Ulospedia...'
+                : syncPrev?.pending_new > 0
+                  ? `Sinkronkan Otomatis (${syncPrev.pending_new} baru)`
+                  : 'Sinkronkan Otomatis (ModulLidi + Ulospedia)'}
+            </button>
+            <Link to="/admin/experiments" className="btn-outline">
               Evaluasi E1–E6
             </Link>
           </>
         }
       />
+
+      {autoSync.isError && <ErrorBanner message={(autoSync.error as Error).message} />}
+
+      {autoSync.isSuccess && (
+        <div className="rounded-xl border border-[#C6E6DA] bg-[#EDF7F3] p-4 text-xs text-[#263445] space-y-1">
+          <div className="font-semibold text-[#39866D] flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4" />
+            Sinkronisasi Inkremental SHA-256 Selesai
+          </div>
+          <div>
+            <b>ModulLidi:</b> {autoSync.data.modullidi.extracted_new} citra baru diekstrak •{' '}
+            {autoSync.data.modullidi.skipped_existing_sha256} sudah ada (dilewati via SHA-256) •{' '}
+            {autoSync.data.modullidi.pending_remaining} tersisa untuk batch berikutnya.
+          </div>
+          <div>
+            <b>Ulospedia:</b> {autoSync.data.ulospedia.repo_imported_new} klaim dari repo lokal •{' '}
+            {autoSync.data.ulospedia.api_imported_new} klaim dari Live API.
+            {autoSync.data.ulospedia.api_warning && (
+              <span className="text-[#C18B43]"> ({autoSync.data.ulospedia.api_warning})</span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Warnings */}
       {warnings.length > 0 && (
@@ -111,10 +160,10 @@ export function DashboardPage() {
           description="Seluruh KPI bernilai nol karena belum ada gambar yang diekstrak. Unggah gambar di halaman Image Extraction atau impor sampel nyata dari repository ModulLidi di halaman Dataset & Desain."
           action={
             <div className="flex gap-2">
-              <Link to="/extract" className="btn-primary">
+              <Link to="/admin/extract" className="btn-primary">
                 Mulai Ekstraksi Gambar
               </Link>
-              <Link to="/datasets" className="btn-outline">
+              <Link to="/admin/datasets" className="btn-outline">
                 Buka Dataset & Desain
               </Link>
             </div>
@@ -181,7 +230,7 @@ export function DashboardPage() {
         <div className="card p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-[#263445]">Status Eksperimen E1–E6</h3>
-            <Link to="/experiments" className="text-xs font-medium text-[#233B59] hover:underline">
+            <Link to="/admin/experiments" className="text-xs font-medium text-[#233B59] hover:underline">
               Kelola Eksperimen →
             </Link>
           </div>
@@ -212,7 +261,7 @@ export function DashboardPage() {
         <div className="card p-5">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-[#263445]">Status 3 Lapisan Knowledge Graph</h3>
-            <Link to="/knowledge-graph" className="text-xs font-medium text-[#233B59] hover:underline">
+            <Link to="/admin/knowledge-graph" className="text-xs font-medium text-[#233B59] hover:underline">
               Buka Graph Explorer →
             </Link>
           </div>

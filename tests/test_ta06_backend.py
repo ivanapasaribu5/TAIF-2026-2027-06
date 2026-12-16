@@ -206,3 +206,51 @@ def test_fastapi_endpoints_end_to_end(tmp_path: Path):
     rs = client.get("/api/system/info")
     assert rs.status_code == 200
     assert rs.json()["palette_reference_count"] == 35
+
+
+def test_incremental_auto_sync_sha256(tmp_path: Path):
+    rt = _make_runtime_paths(tmp_path)
+    app = create_app(rt)
+    client = TestClient(app)
+
+    # Preview before sync
+    p1 = client.get("/api/sync/preview")
+    assert p1.status_code == 200
+    assert p1.json()["modullidi_available"] is True
+    assert p1.json()["pending_new"] >= 90
+
+    # First incremental sync (extract 3 new images + Ulospedia repo; skip live API for offline determinism)
+    r1 = client.post("/api/sync/auto", json={"limit_new": 3, "include_live_ulospedia_api": False})
+    assert r1.status_code == 200
+    b1 = r1.json()
+    assert b1["modullidi"]["extracted_new"] == 3
+    assert b1["modullidi"]["skipped_existing_sha256"] == 0
+    assert b1["ulospedia"]["repo_imported_new"] >= 3
+
+    # Second incremental sync MUST skip the 3 already-extracted images via SHA-256
+    r2 = client.post("/api/sync/auto", json={"limit_new": 2, "include_live_ulospedia_api": False})
+    assert r2.status_code == 200
+    b2 = r2.json()
+    assert b2["modullidi"]["skipped_existing_sha256"] == 3
+    assert b2["modullidi"]["extracted_new"] == 2
+    assert b2["ulospedia"]["repo_imported_new"] == 0
+
+    # Admin auth with .env password 'admin06'
+    bad_login = client.post("/api/auth/login", json={"password": "wrong"})
+    assert bad_login.status_code == 401
+    ok_login = client.post("/api/auth/login", json={"password": "admin06"})
+    assert ok_login.status_code == 200
+    tok = ok_login.json()["token"]
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {tok}"})
+    assert me.json()["authenticated"] is True
+
+    # Public showcase returns extracted ModulLidi items paired 1-to-1 with ONE Ulospedia entry
+    sc = client.get("/api/public/showcase")
+    assert sc.status_code == 200
+    sc_body = sc.json()
+    assert sc_body["total"] == 5
+    for item in sc_body["items"]:
+        assert isinstance(item["paired_ulospedia"], dict)
+        assert "statement" in item["paired_ulospedia"]
+
+

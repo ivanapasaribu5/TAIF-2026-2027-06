@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
 import shutil
 import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
@@ -19,6 +20,7 @@ from ta06.adapters.modullidi_adapter import ModulLidiAdapter
 from ta06.adapters.ulospedia_adapter import UlospediaAdapter
 from ta06.config import (
     RuntimePaths,
+    get_admin_password,
     load_config,
     save_config,
     utc_now_iso,
@@ -27,6 +29,7 @@ from ta06.config import (
 from ta06.cultural_claims.service import CulturalClaimsService
 from ta06.evaluation.experiments import EvaluationRunner
 from ta06.extraction.pipeline import run_extraction_pipeline
+from ta06.ingestion.auto_sync import preview_auto_sync, run_incremental_auto_sync
 from ta06.knowledge_graph.competency_queries import COMPETENCY_QUERIES, list_competency_queries
 from ta06.knowledge_graph.oxigraph_store import OxigraphKGStore
 from ta06.pattern_sheet.generator import generate_pattern_sheet_pdf
@@ -86,6 +89,16 @@ class ImportModulLidiBatchRequest(BaseModel):
     dataset_group: str = Field(default="A")
 
 
+class AutoSyncRequest(BaseModel):
+    limit_new: int = Field(default=12, ge=0, le=500)
+    include_live_ulospedia_api: bool = True
+    include_user_images: bool = False
+
+
+class AdminLoginRequest(BaseModel):
+    password: str = Field(..., min_length=1)
+
+
 def create_app(paths: RuntimePaths | None = None) -> FastAPI:
     rt = paths or RuntimePaths()
     rt.ensure_dirs()
@@ -106,6 +119,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
     ulospedia = UlospediaAdapter(rt.ulospedia_dir)
     state = {"config": load_config()}
     store.record_config(state["config"])
+    active_sessions: set[str] = set()
 
     app = FastAPI(
         title="TA06 Research Workspace API",
@@ -119,6 +133,162 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # ------------------------------------------------------------------
+    # 0. Admin Authentication & Public Showcase (1-to-1 ModulLidi + Ulospedia)
+    # ------------------------------------------------------------------
+    @app.post("/api/auth/login")
+    def admin_login(req: AdminLoginRequest) -> dict[str, Any]:
+        expected = get_admin_password()
+        if not secrets.compare_digest(req.password, expected):
+            raise HTTPException(status_code=401, detail="Password admin salah.")
+        token = secrets.token_urlsafe(32)
+        active_sessions.add(token)
+        return {"authenticated": True, "token": token, "role": "admin"}
+
+    @app.get("/api/auth/me")
+    def admin_me(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        token = (authorization or "").replace("Bearer ", "").strip()
+        if not token or token not in active_sessions:
+            return {"authenticated": False}
+        return {"authenticated": True, "role": "admin"}
+
+    @app.post("/api/auth/logout")
+    def admin_logout(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+        token = (authorization or "").replace("Bearer ", "").strip()
+        active_sessions.discard(token)
+        return {"authenticated": False}
+
+    @app.get("/api/public/showcase")
+    def public_showcase(
+        ulos_type: str | None = None,
+        search: str | None = None,
+    ) -> dict[str, Any]:
+        """Public endpoint returning extracted ModulLidi outputs paired 1-to-1 with ONE related Ulospedia claim."""
+        designs = store.list_designs(search=search, ulos_type=ulos_type)
+        extracted_designs = [d for d in designs if d.get("latest_profile_id")]
+        all_claims = store.list_claims()
+        all_sheets = store.list_pattern_sheets()
+        latest_sheet_by_design: dict[str, dict[str, Any]] = {}
+        for sh in all_sheets:
+            if sh["design_id"] not in latest_sheet_by_design:
+                latest_sheet_by_design[sh["design_id"]] = sh
+
+        # Rank claims by verification level (Terkonfirmasi > Bersumber > Tercatat)
+        status_rank = {"Terkonfirmasi": 0, "Bersumber": 1, "Tercatat": 2}
+        sorted_claims = sorted(
+            all_claims,
+            key=lambda c: (status_rank.get(c.get("status", "Tercatat"), 3), c.get("claim_id", "")),
+        )
+
+        # Group claims by normalized ulos_type
+        claims_by_type: dict[str, list[dict[str, Any]]] = {}
+        general_claims: list[dict[str, Any]] = []
+        for c in sorted_claims:
+            ut_key = (c.get("ulos_type") or "").strip().lower()
+            if ut_key in {"umum (ulos batak)", "umum", ""}:
+                general_claims.append(c)
+            else:
+                claims_by_type.setdefault(ut_key, []).append(c)
+
+        # Track usage index per type so each ModulLidi output pairs with ONE distinct/best related Ulospedia claim
+        type_cursor: dict[str, int] = {}
+        general_cursor = 0
+        items: list[dict[str, Any]] = []
+
+        for d in extracted_designs:
+            prof = store.get_feature_profile(d["latest_profile_id"])
+            if not prof:
+                continue
+            ut_key = (d.get("ulos_type") or "").strip().lower()
+            paired_claim = None
+            pair_match_type = "none"
+
+            if ut_key in claims_by_type and claims_by_type[ut_key]:
+                pool = claims_by_type[ut_key]
+                idx = type_cursor.get(ut_key, 0) % len(pool)
+                type_cursor[ut_key] = idx + 1
+                c = pool[idx]
+                pair_match_type = "exact_ulos_type"
+                paired_claim = {
+                    "claim_id": c["claim_id"],
+                    "ulos_type": c["ulos_type"],
+                    "category": c["category"],
+                    "statement": c["statement"],
+                    "status": c["status"],
+                    "source_title": c.get("source_title"),
+                    "source_type": c.get("source_type"),
+                    "source_locator": c.get("source_locator"),
+                    "page_or_line": c.get("page_or_line"),
+                    "quote": c.get("quote"),
+                }
+            elif general_claims:
+                c = general_claims[general_cursor % len(general_claims)]
+                general_cursor += 1
+                pair_match_type = "general_ulospedia_context"
+                paired_claim = {
+                    "claim_id": c["claim_id"],
+                    "ulos_type": c["ulos_type"],
+                    "category": c["category"],
+                    "statement": c["statement"],
+                    "status": c["status"],
+                    "source_title": c.get("source_title"),
+                    "source_type": c.get("source_type"),
+                    "source_locator": c.get("source_locator"),
+                    "page_or_line": c.get("page_or_line"),
+                    "quote": c.get("quote"),
+                }
+
+            sheet = latest_sheet_by_design.get(d["design_id"])
+            items.append(
+                {
+                    "design_id": d["design_id"],
+                    "profile_id": prof.profile_id,
+                    "ulos_type": prof.ulos_type,
+                    "origin_function": prof.origin_function,
+                    "dataset_group": prof.dataset_group,
+                    "orientation": prof.orientation,
+                    "recoverability_status": prof.recoverability_status,
+                    "image_url": f"/api/designs/{d['design_id']}/image",
+                    "image_format": prof.image_metadata.format,
+                    "dimensions": [prof.image_metadata.width, prof.image_metadata.height],
+                    "sha256": prof.image_hash,
+                    "grid": {
+                        "rows": prof.grid_reference.rows,
+                        "cols": prof.grid_reference.cols,
+                        "uniformity": prof.grid_reference.grid_uniformity_score,
+                    },
+                    "features": {
+                        "S1": prof.structural_features["S1"].value,
+                        "S2": prof.structural_features["S2"].value,
+                        "S3": prof.structural_features["S3"].value,
+                        "S4": prof.structural_features["S4"].value,
+                        "S5": prof.structural_features["S5"].value,
+                        "C2_dominant": prof.color_features["C2"].value,
+                        "C4_contrast": prof.color_features["C4"].value,
+                    },
+                    "bands_count": len(prof.textile_bands),
+                    "motifs_count": len(prof.motifs),
+                    "palette": [
+                        {
+                            "hex": p.hex,
+                            "role": p.role,
+                            "area_ratio": p.area_ratio,
+                            "top_candidate": p.digital_candidates[0].code if p.digital_candidates else None,
+                        }
+                        for p in prof.palette[:6]
+                    ],
+                    "pattern_sheet_id": sheet["sheet_id"] if sheet else None,
+                    "pair_match_type": pair_match_type,
+                    "paired_ulospedia": paired_claim,
+                }
+            )
+
+        return {
+            "total": len(items),
+            "ulos_types": sorted({it["ulos_type"] for it in items}),
+            "items": items,
+        }
 
     # ------------------------------------------------------------------
     # 1. Health & Dashboard Overview
@@ -141,6 +311,23 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         summary["recent_runs"] = store.list_extraction_runs(limit=10)
         summary["config_version"] = state["config"].config_version
         return summary
+
+    @app.get("/api/sync/preview")
+    def sync_preview(include_user_images: bool = False) -> dict[str, Any]:
+        return preview_auto_sync(store=store, paths=rt, include_user_images=include_user_images)
+
+    @app.post("/api/sync/auto")
+    def sync_auto(req: AutoSyncRequest) -> dict[str, Any]:
+        return run_incremental_auto_sync(
+            store=store,
+            kg=kg,
+            claims_svc=claims_svc,
+            config=state["config"],
+            paths=rt,
+            limit_new=req.limit_new,
+            include_live_ulospedia_api=req.include_live_ulospedia_api,
+            include_user_images=req.include_user_images,
+        )
 
     # ------------------------------------------------------------------
     # 2. Dataset & Designs
@@ -590,4 +777,13 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+_DEFAULT_APP: FastAPI | None = None
+
+
+def __getattr__(name: str) -> Any:
+    global _DEFAULT_APP
+    if name == "app":
+        if _DEFAULT_APP is None:
+            _DEFAULT_APP = create_app()
+        return _DEFAULT_APP
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
