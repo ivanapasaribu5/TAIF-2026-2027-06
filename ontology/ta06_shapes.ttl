@@ -1,0 +1,146 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix ta06: <http://ta06.ditenun.id/ontology#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+ta06:FeatureProfileShape a sh:NodeShape ;
+    sh:targetClass ta06:FeatureProfile ;
+    sh:property [
+        sh:path ta06:forDesign ;
+        sh:minCount 1 ;
+        sh:message "FeatureProfile wajib terhubung ke Design (ta06:forDesign)." ;
+    ] ;
+    sh:property [
+        sh:path ta06:recoverabilityStatus ;
+        sh:minCount 1 ;
+        sh:in ( "exact" "approximate" "not_recoverable" "not_applicable" ) ;
+        sh:message "FeatureProfile wajib memiliki recoverabilityStatus yang valid." ;
+    ] ;
+    sh:property [
+        sh:path ta06:configVersion ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "FeatureProfile wajib mencantumkan configVersion." ;
+    ] ;
+    sh:property [
+        sh:path prov:wasGeneratedBy ;
+        sh:minCount 1 ;
+        sh:message "FeatureProfile wajib memiliki prov:wasGeneratedBy (provenance)." ;
+    ] ;
+    sh:property [
+        sh:path prov:wasDerivedFrom ;
+        sh:minCount 1 ;
+        sh:message "FeatureProfile wajib memiliki prov:wasDerivedFrom (provenance)." ;
+    ] ;
+    sh:property [
+        sh:path prov:wasAttributedTo ;
+        sh:minCount 1 ;
+        sh:message "FeatureProfile wajib memiliki prov:wasAttributedTo (provenance)." ;
+    ] .
+
+ta06:ExtractionActivityShape a sh:NodeShape ;
+    sh:targetClass ta06:ExtractionActivity ;
+    sh:property [
+        sh:path prov:used ;
+        sh:minCount 1 ;
+        sh:message "ExtractionActivity wajib memiliki prov:used." ;
+    ] ;
+    sh:property [
+        sh:path prov:wasAssociatedWith ;
+        sh:minCount 1 ;
+        sh:message "ExtractionActivity wajib memiliki prov:wasAssociatedWith." ;
+    ] ;
+    sh:property [
+        sh:path prov:startedAtTime ;
+        sh:minCount 1 ;
+        sh:message "ExtractionActivity wajib memiliki prov:startedAtTime." ;
+    ] ;
+    sh:property [
+        sh:path prov:endedAtTime ;
+        sh:minCount 1 ;
+        sh:message "ExtractionActivity wajib memiliki prov:endedAtTime." ;
+    ] ;
+    sh:property [
+        sh:path ta06:extractionMethod ;
+        sh:minCount 1 ;
+        sh:message "ExtractionActivity wajib mencantumkan ta06:extractionMethod." ;
+    ] .
+
+ta06:TextileBandShape a sh:NodeShape ;
+    sh:targetClass ta06:TextileBand ;
+    sh:property [
+        sh:path ta06:bandOrder ;
+        sh:minCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:message "TextileBand wajib memiliki ta06:bandOrder." ;
+    ] ;
+    sh:property [
+        sh:path ta06:rowStart ;
+        sh:minCount 1 ;
+        sh:datatype xsd:integer ;
+    ] ;
+    sh:property [
+        sh:path ta06:rowEnd ;
+        sh:minCount 1 ;
+        sh:datatype xsd:integer ;
+    ] ;
+    sh:property [
+        sh:path ta06:recoverabilityStatus ;
+        sh:minCount 1 ;
+        sh:in ( "exact" "approximate" "not_recoverable" "not_applicable" ) ;
+    ] .
+
+ta06:CulturalClaimShape a sh:NodeShape ;
+    sh:targetClass ta06:CulturalClaim ;
+    sh:property [
+        sh:path ta06:statement ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "CulturalClaim wajib memiliki pernyataan (ta06:statement)." ;
+    ] ;
+    sh:property [
+        sh:path ta06:claimStatus ;
+        sh:minCount 1 ;
+        sh:in ( "Tercatat" "Bersumber" "Terkonfirmasi" ) ;
+        sh:message "CulturalClaim wajib berstatus Tercatat, Bersumber, atau Terkonfirmasi." ;
+    ] ;
+    sh:property [
+        sh:path ta06:hasSource ;
+        sh:minCount 1 ;
+        sh:message "CulturalClaim wajib memiliki sumber (ta06:hasSource)." ;
+    ] ;
+    sh:property [
+        sh:path ta06:aboutUlosType ;
+        sh:minCount 1 ;
+        sh:message "CulturalClaim wajib terhubung ke jenis ulos (ta06:aboutUlosType)." ;
+    ] .
+
+ta06:DigitalArtifactShape a sh:NodeShape ;
+    sh:targetClass ta06:DigitalArtifact ;
+    sh:property [
+        sh:path ta06:artifactType ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ta06:filePath ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ta06:sha256 ;
+        sh:minCount 1 ;
+    ] .
+
+ta06:FeatureRelationshipShape a sh:NodeShape ;
+    sh:targetClass ta06:FeatureRelationship ;
+    sh:property [
+        sh:path ta06:sourceFeature ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ta06:targetFeature ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path ta06:relationMethod ;
+        sh:minCount 1 ;
+    ] .
