@@ -1,3 +1,4 @@
+# Entry point CLI untuk ekstraksi fitur visual kain Ulos Batak
 import argparse
 import json
 import sys
