@@ -1,0 +1,9 @@
+[33mdfd5230[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m Merge remote-tracking branch 'origin/feat/ta06-research-workspace'
+[33ma3a61ae[m[33m ([m[1;31morigin/feat/ta06-research-workspace[m[33m, [m[1;32mfeat/ta06-research-workspace[m[33m)[m feat: enhance pattern sheet generation and add new tests
+[33m1e1957c[m feat: add functionality to generate weaver guide PDF for design feature profiles
+[33m523e53f[m feat: Enhance ExtractionPage with multi-file upload, design ID input, and improved UI components
+[33m737938f[m feat: Enhance color display on LandingPage and PatternSheetPage
+[33m8685319[m feat: add initial package metadata and structure for TA06 project
+[33mf18cb58[m feat: add UlosGraph 1:1 landing showcase with detail modal, admin login, SHA-256 auto-sync, and UI polish
+[33m0aaa6ae[m feat: implement TA06 visual feature extraction, 3-layer KG, E1-E6, and Research Workspace UI
+[33mee91f0a[m[33m ([m[1;31morigin/feat/tian[m[33m)[m feat: tambahkan folder ModulLidi dan ulospedia
