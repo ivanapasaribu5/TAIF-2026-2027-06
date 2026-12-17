@@ -207,6 +207,21 @@ def test_fastapi_endpoints_end_to_end(tmp_path: Path):
     assert rs.status_code == 200
     assert rs.json()["palette_reference_count"] == 35
 
+    # Weaver work guide PDF with weaver-supplied densities
+    rw = client.get("/api/weaver-guide/API-001/download", params={"kerapatan_lungsi": 8, "kerapatan_pakan": 8})
+    assert rw.status_code == 200
+    assert rw.headers["content-type"] == "application/pdf"
+    assert rw.content[:4] == b"%PDF"
+    assert client.get("/api/weaver-guide/TIDAK-ADA/download").status_code == 400
+    assert client.get("/api/weaver-guide/API-001/download", params={"kerapatan_lungsi": 0}).status_code == 422
+
+
+def test_weaver_guide_lidi_notation():
+    from ta06.weaver_guide.analysis import lidi_notation
+
+    assert lidi_notation("1100" * 4) == "(2 tinggal 2) ×4"
+    assert lidi_notation("0011100") == "tinggal 2, 3 tinggal 2"
+
 
 def test_incremental_auto_sync_sha256(tmp_path: Path):
     rt = _make_runtime_paths(tmp_path)
