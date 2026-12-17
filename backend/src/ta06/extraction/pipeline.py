@@ -13,7 +13,6 @@ from ta06.extraction.grid_recovery import recover_grid
 from ta06.extraction.zones import segment_fabric_zones
 from ta06.features.color import compute_color_features
 from ta06.features.design_elements import extract_design_elements, save_digital_grid_artifact
-from ta06.features.lidi import extract_lidi
 from ta06.features.structural import compute_structural_features
 from ta06.ingestion.loader import compute_sha256, determine_completeness, validate_and_load_image
 from ta06.profiles.schema import (
@@ -129,15 +128,6 @@ def run_extraction_pipeline(
             cfg.extraction,
         )
         fabric_zones = segment_fabric_zones(bg.cropped_rgba, bg.fabric_bbox)
-        lidi = extract_lidi(
-            image_path,
-            rgba,
-            grid.grid_rgb,
-            grid.grid_active,
-            rt.data_dir / "raw" / "ditenun" / "manifest.csv",
-            rt.modullidi_dir,
-            grid.recoverability_status,
-        )
 
         version, prev_profile_id = db.next_profile_version(design_id)
         profile_id = f"fp-{design_id}-v{version}-{uuid.uuid4().hex[:6]}"
@@ -243,7 +233,6 @@ def run_extraction_pipeline(
             "textile_bands": elements.textile_bands,
             "motifs": elements.motifs,
             "fabric_zones": fabric_zones,
-            "lidi": lidi,
             "palette": color_res.palette,
             "grid_reference": grid_ref,
             "recoverability_status": overall_status,

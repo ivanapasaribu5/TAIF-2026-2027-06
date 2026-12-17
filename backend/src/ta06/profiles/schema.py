@@ -9,7 +9,6 @@ from pydantic import BaseModel, Field
 from ta06.features.color import ColorFeatureItem, ExtractedColorGroup
 from ta06.extraction.zones import FabricZone
 from ta06.features.design_elements import MotifComponent, TextileBand
-from ta06.features.lidi import LidiFeatures
 from ta06.features.structural import StructuralFeatureItem
 from ta06.ingestion.loader import ImageMetadata
 
@@ -82,7 +81,6 @@ class FeatureProfile(BaseModel):
     textile_bands: list[TextileBand]
     motifs: list[MotifComponent]
     fabric_zones: list[FabricZone] = Field(default_factory=list)
-    lidi: LidiFeatures | None = None
     palette: list[ExtractedColorGroup]
     grid_reference: GridReference
     recoverability_status: RecoverabilityStatus
