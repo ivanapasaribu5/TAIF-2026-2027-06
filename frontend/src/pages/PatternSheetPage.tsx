@@ -108,7 +108,12 @@ export function PatternSheetPage() {
 
   const generateMutation = useMutation({
     mutationFn: () => api.generatePatternSheet({ design_id: selectedDesignId }),
-    onSuccess: () => {
+    onSuccess: (data: any) => {
+      if (data?.sheet_id) {
+        const a = document.createElement('a');
+        a.href = `/api/pattern-sheets/${encodeURIComponent(data.sheet_id)}/download`;
+        a.click();
+      }
       qc.invalidateQueries({ queryKey: ['design-detail', selectedDesignId] });
       qc.invalidateQueries({ queryKey: ['dashboard-summary'] });
       qc.invalidateQueries({ queryKey: ['health'] });
