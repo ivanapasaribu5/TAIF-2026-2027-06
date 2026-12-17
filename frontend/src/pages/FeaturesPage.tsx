@@ -58,6 +58,7 @@ export function FeaturesPage() {
 
   const colorChartData = (profile?.palette || []).map((p: any) => ({
     hex: p.hex,
+    name: p.name,
     pct: Number((p.area_ratio * 100).toFixed(2)),
     role: p.role,
   }));
@@ -163,7 +164,7 @@ export function FeaturesPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={colorChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E7EBF0" />
-                      <XAxis dataKey="hex" tick={{ fontSize: 10, fill: '#788596' }} />
+                      <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#788596' }} />
                       <YAxis unit="%" tick={{ fontSize: 11, fill: '#788596' }} />
                       <Tooltip />
                       <Bar dataKey="pct" radius={[4, 4, 0, 0]}>
@@ -195,14 +196,15 @@ export function FeaturesPage() {
                     {profile.palette.map((c: any) => (
                       <tr key={c.color_index}>
                         <td className="py-2 pr-3 flex items-center gap-2">
-                          <span className="w-3.5 h-3.5 rounded border border-[#E7EBF0]" style={{ backgroundColor: c.hex }} />
-                          <span className="font-mono">{c.hex}</span>
+                          <span className="w-3.5 h-3.5 rounded border border-[#E7EBF0] shrink-0" style={{ backgroundColor: c.hex }} />
+                          <span className="font-medium text-[#263445]">{c.name}</span>
+                          <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
                         </td>
                         <td className="py-2 pr-3 capitalize">{c.role}</td>
                         <td className="py-2 pr-3">{(c.area_ratio * 100).toFixed(2)}%</td>
                         <td className="py-2 pr-3">{c.delta_e00_to_dominant.toFixed(2)}</td>
                         <td className="py-2 text-[11px] font-mono text-[#546476]">
-                          {(c.digital_candidates || []).map((k: any) => `${k.code}(${k.delta_e00.toFixed(1)})`).join(', ')}
+                          {(c.digital_candidates || []).map((k: any) => `${k.code} ${k.name || ''} (${k.delta_e00.toFixed(1)})`).join(', ')}
                         </td>
                       </tr>
                     ))}

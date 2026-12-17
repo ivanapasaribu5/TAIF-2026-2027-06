@@ -132,7 +132,8 @@ export function PatternSheetPage() {
                 {profile.palette.slice(0, 8).map((c: any) => (
                   <div key={c.color_index} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[#E7EBF0] text-xs">
                     <span className="w-4 h-4 rounded border border-[#E7EBF0]" style={{ backgroundColor: c.hex }} />
-                    <span className="font-mono">{c.hex}</span>
+                    <span className="font-medium">{c.name}</span>
+                    <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
                     <span className="text-[#788596]">{(c.area_ratio * 100).toFixed(1)}%</span>
                     {c.digital_candidates?.[0] && (
                       <span className="text-[10px] font-mono text-[#39877F]">≈ {c.digital_candidates[0].code}</span>
