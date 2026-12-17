@@ -20,8 +20,6 @@ import numpy as np
 from ta06.features.color_names import color_name_id
 from ta06.profiles.schema import FeatureProfile
 
-MAX_LIDI_LISTED = 60
-UNIT_VIEW_COLS = 64
 
 
 @dataclass
@@ -56,7 +54,7 @@ class WarpStripe:
 
 @dataclass
 class Lidi:
-    name: str  # L1, L2, ...
+    name: str  # A1, A2 ... or J3-1 for a jalur
     bits: str  # "1" = angkat (disungkit), "0" = tinggal
     notation: str
     rows: list[int]  # 1-based rows inside one unit
@@ -64,23 +62,59 @@ class Lidi:
 
 
 @dataclass
-class LajurType:
-    letter: str
-    title: str
+class MotifUnit:
+    """one repeating motif: the full width of a lajur, or one jalur (helai range) inside it."""
+
+    code: str  # "A" for a full-width lajur, "J1".. for jalur
+    col_start: int  # absolute helai index, inclusive
+    col_end: int  # exclusive
     unit_rows: int
     unit_cols: int
     repeats: int
     remainder_rows: int
     lidi: list[Lidi]
-    row_lidi: list[str]  # lidi name per unit row
-    unit_grid: list[list[int]]  # color indices of one unit (rows x min(cols, unit display))
+    row_lidi: list[str]  # lidi name per unit row, "-" = no lift
+    unit_grid: list[list[int]]  # color indices, unit_rows x width
     unit_motif: list[list[bool]]
     sungkit_colors: list[int]
     dasar_color: int
+    exact: bool  # True when the repeat is exact, False when a few cells differ
+    same_as: str | None = None  # identical to an earlier jalur
+
+    @property
+    def width(self) -> int:
+        return self.col_end - self.col_start
+
+    @property
+    def total_lidi(self) -> int:
+        return len(self.lidi)
+
+
+@dataclass
+class LajurType:
+    letter: str
+    title: str
+    height: int  # rows of the first occurrence
+    mode: str  # "lebar" (one motif across the width) | "jalur" (motif columns along the lungsi)
+    units: list[MotifUnit]
     status: str
-    lidi_truncated: bool = False
-    view_col_start: int = 0
-    total_lidi: int = 0
+
+    @property
+    def total_lidi(self) -> int:
+        return sum(u.total_lidi for u in self.units if u.same_as is None)
+
+    @property
+    def sungkit_colors(self) -> list[int]:
+        out: list[int] = []
+        for u in self.units:
+            for c in u.sungkit_colors:
+                if c not in out:
+                    out.append(c)
+        return out
+
+    @property
+    def dasar_color(self) -> int:
+        return self.units[0].dasar_color
 
 
 @dataclass
@@ -92,6 +126,7 @@ class Section:
     row_end: int  # exclusive
     color_index: int | None = None  # pakan color for polos/garis
     lajur_letter: str | None = None
+    reverse: bool = False  # mirror of its lajur type: weave the unit rows bottom to top
 
     @property
     def rows(self) -> int:
@@ -131,7 +166,35 @@ class WeaverGuide:
 
 
 def lidi_notation(bits: str) -> str:
-    """'0011' -> 'tinggal 2, 2'; runs '2 tinggal 3' = angkat 2 lewati 3, with (..) xN for repeats."""
+    """'0011' -> 'tinggal 2, 2'; runs '2 tinggal 3' = angkat 2 lewati 3, with (..) xN for repeats.
+
+    a motif repeated across the width is written once: 'tinggal 5, (2 tinggal 3, 1 tinggal 9) ×8, 2'."""
+    core = bits.strip("0")
+    if len(core) >= 8:
+        lead = len(bits) - len(bits.lstrip("0"))
+        trail = len(bits) - len(bits.rstrip("0"))
+        for q in range(2, len(core) // 2 + 1):
+            if core[q:] == core[:-q]:
+                unit = core[:q]
+                if "0" not in unit:
+                    break
+                k = len(core) // q
+                rest = core[k * q:]
+                if rest and rest + "0" * trail == unit:  # the last motif ends at the edge
+                    k, rest, trail = k + 1, "", 0
+                if k < 2:
+                    break
+                parts = [f"tinggal {lead}"] if lead else []
+                parts.append(f"({_runs(core[:q])}) ×{k}")
+                if rest:  # a partial motif; it ends with an angkat run
+                    parts.append(_runs(rest) + (f" tinggal {trail}" if trail else ""))
+                elif trail:
+                    parts.append(f"tinggal {trail}")
+                return ", ".join(parts)
+    return _runs(bits)
+
+
+def _runs(bits: str) -> str:
     tokens: list[str] = []
     i, n = 0, len(bits)
     if n and bits[0] == "0":
@@ -179,13 +242,55 @@ def _compress(tokens: list[str]) -> list[str]:
     return out
 
 
-def _smallest_period(rows: np.ndarray) -> int:
-    """smallest p such that rows[i] == rows[i % p] for every i (rows: n x m bool/int)."""
-    n = len(rows)
-    for p in range(1, n + 1):
-        if all(np.array_equal(rows[i], rows[i % p]) for i in range(p, n)):
-            return p
-    return n
+def _period(block: np.ndarray, tol: float = 0.03) -> tuple[int, bool]:
+    """smallest vertical repeat p of a bool block (rows x cols).
+
+    exact first; otherwise allow differing cells up to `tol` of the motif cells, which absorbs a
+    few misread cells without letting sparse motifs collapse to p=1. Returns (p, exact)."""
+    n = len(block)
+    if n < 2:
+        return max(1, n), True
+    total = int(block.sum())
+    best_tol: int | None = None
+    for p in range(1, n // 2 + 1):
+        diff = int(np.count_nonzero(block[p:] ^ block[:-p]))
+        if diff == 0:
+            return p, True
+        if best_tol is None and total and diff <= tol * total:
+            best_tol = p
+    if best_tol is not None:
+        return best_tol, False
+    return n, True
+
+
+def _unit_rows(block: np.ndarray, p: int) -> np.ndarray:
+    """majority row per phase, so one bad row does not end up in the unit."""
+    out = np.empty((p, block.shape[1]), dtype=bool)
+    for k in range(p):
+        phase = block[k::p]
+        out[k] = phase.sum(axis=0) * 2 > len(phase) if len(phase) > 2 else phase[0]
+    return out
+
+
+def _col_period(unit: np.ndarray) -> int:
+    w = unit.shape[1]
+    for q in range(1, w // 2 + 1):
+        if not np.count_nonzero(unit[:, q:] ^ unit[:, :-q]):
+            return q
+    return w
+
+
+def _jalur_ranges(block: np.ndarray, gap: int = 2) -> list[tuple[int, int]]:
+    """column ranges that carry motif, joining ranges separated by <= gap plain helai."""
+    active = block.any(axis=0)
+    ranges: list[list[int]] = []
+    for c in np.flatnonzero(active):
+        c = int(c)
+        if ranges and c - ranges[-1][1] <= gap:
+            ranges[-1][1] = c + 1
+        else:
+            ranges.append([c, c + 1])
+    return [(a, b) for a, b in ranges]
 
 
 def _mode(values: np.ndarray) -> int:
@@ -261,18 +366,12 @@ def build_guide(profile: FeatureProfile, params: GuideParams | None = None) -> W
 
 
 def _warp_ground(grid: np.ndarray) -> np.ndarray:
-    """per-column ground color; short strips (e.g. Modul Lidi) or columns without a clear majority
-    fall back to the global ground, so dense motif columns are not mistaken for warp stripes."""
+    """per-column ground color (most common color of each helai). Short strips (e.g. Modul Lidi,
+    a few rows only) use one global ground, so dense motif columns are not mistaken for warp stripes."""
     rows, cols = grid.shape
-    global_ground = _mode(grid)
     if rows < 50:
-        return np.full(cols, global_ground)
-    out = np.empty(cols, dtype=int)
-    for c in range(cols):
-        vals, cnt = np.unique(grid[:, c], return_counts=True)
-        k = int(np.argmax(cnt))
-        out[c] = int(vals[k]) if cnt[k] >= 0.6 * rows else global_ground
-    return out
+        return np.full(cols, _mode(grid))
+    return np.array([_mode(grid[:, c]) for c in range(cols)])
 
 
 def _warp_stripes(warp_ground: np.ndarray, prm: GuideParams) -> list[WarpStripe]:
@@ -326,6 +425,24 @@ def _row_kinds(grid: np.ndarray, motif: np.ndarray) -> list[str]:
     return kinds
 
 
+def _local_motif(part: np.ndarray, warp_motif: np.ndarray) -> np.ndarray:
+    """motif cells of one lajur measured against its own ground.
+
+    a band can have its own background color across the warp stripes (e.g. a black band crossing red
+    side panels); then only the figures on that background are lifted, not the whole band. Columns
+    without a clear local background keep the warp ground."""
+    h = part.shape[0]
+    if h < 6:
+        return warp_motif
+    out = warp_motif.copy()
+    for c in range(part.shape[1]):
+        vals, cnt = np.unique(part[:, c], return_counts=True)
+        k = int(np.argmax(cnt))
+        if cnt[k] >= 0.6 * h:
+            out[:, c] = part[:, c] != vals[k]
+    return out
+
+
 def _sections(
     grid: np.ndarray,
     motif: np.ndarray,
@@ -364,7 +481,8 @@ def _sections(
 
     sections: list[Section] = [Section("U1", "ujung", "Ujung (sirat/rambu)", 0, 0)]
     lajur_types: dict[str, LajurType] = {}
-    signature_letter: dict[bytes, str] = {}
+    # an image without one exact lattice redraws repeated bands slightly differently
+    tol = 0.0 if profile.grid_reference.recoverability_status == "exact" else 0.08
     counters = {"polos": 0, "garis": 0}
     letter_count: dict[str, int] = {}
     for kind, start, end, color in merged:
@@ -375,30 +493,85 @@ def _sections(
             counters["garis"] += 1
             sections.append(Section(f"G{counters['garis']}", "garis", "Garis pakan", start, end, color_index=color))
         else:
-            block = motif[start:end]
-            sig = np.packbits(block, axis=1).tobytes() + block.shape[0].to_bytes(4, "little")
-            letter = signature_letter.get(sig)
+            block = _local_motif(grid[start:end], motif[start:end])
+            if not block.any():
+                # the band is one plain color once measured against its own ground
+                counters["garis"] += 1
+                sections.append(Section(f"G{counters['garis']}", "garis", "Garis pakan", start, end,
+                                        color_index=_mode(grid[start:end])))
+                continue
+            lt = _lajur_type("?", grid[start:end], block, profile)
+            letter, reverse = _match_type(lt, lajur_types, tol)
             if letter is None:
-                letter = chr(ord("A") + len(signature_letter)) if len(signature_letter) < 26 else f"Z{len(signature_letter)}"
-                signature_letter[sig] = letter
-                lajur_types[letter] = _lajur_type(letter, grid[start:end], block, profile)
+                letter = _letter(len(lajur_types))
+                lt.letter, lt.title = letter, f"Lajur {letter}"
+                for u in lt.units:
+                    _rename_lidi(u, letter if lt.mode == "lebar" else None)
+                lajur_types[letter] = lt
             letter_count[letter] = letter_count.get(letter, 0) + 1
             sections.append(
-                Section(f"{letter}{letter_count[letter]}", "lajur", f"Lajur {letter}", start, end, lajur_letter=letter)
+                Section(f"{letter}{letter_count[letter]}", "lajur", f"Lajur {letter}", start, end,
+                        lajur_letter=letter, reverse=reverse)
             )
     sections.append(Section("U2", "ujung", "Ujung (sirat/rambu)", rows, rows))
     return sections, lajur_types
 
 
-def _lajur_type(letter: str, grid: np.ndarray, block: np.ndarray, profile: FeatureProfile) -> LajurType:
+LAJUR_LETTERS = [c for c in "ABCDEFHIJKLMNOQRSTVWXYZ"]  # G, P, U are section codes
+
+
+def _letter(n: int) -> str:
+    base = len(LAJUR_LETTERS)
+    out = ""
+    n += 1
+    while n:
+        n, r = divmod(n - 1, base)
+        out = LAJUR_LETTERS[r] + out
+    return out
+
+
+def _match_type(lt: LajurType, known: dict[str, LajurType], tol: float) -> tuple[str | None, bool]:
+    """an existing lajur type with the same unit(s), directly or mirrored top-to-bottom."""
+    for letter, other in known.items():
+        if other.mode != lt.mode or len(other.units) != len(lt.units):
+            continue
+        pairs = list(zip(lt.units, other.units))
+        if any(a.col_start != b.col_start or np.shape(a.unit_motif) != np.shape(b.unit_motif) for a, b in pairs):
+            continue
+        shifts = [(0, 0)] if tol == 0 else [(dr, dc) for dr in (0, -1, 1, -2, 2) for dc in (0, -1, 1)]
+        for flip in (False, True):
+            for dr, dc in shifts:
+                diff = total = 0
+                for a, b in pairs:
+                    ma, mb = np.array(a.unit_motif, dtype=bool), np.array(b.unit_motif, dtype=bool)
+                    if flip:
+                        ma = ma[::-1]
+                    if dr or dc:
+                        ma = np.roll(ma, (dr, dc), axis=(0, 1))
+                    diff += int(np.count_nonzero(ma ^ mb))
+                    total += int(mb.sum())
+                if diff <= tol * max(1, total):
+                    return letter, flip
+    return None, False
+
+
+def _rename_lidi(u: MotifUnit, prefix: str | None) -> None:
+    if prefix is None:
+        return
+    mapping = {li.name: f"{prefix}{k}" for k, li in enumerate(u.lidi, start=1)}
+    for li in u.lidi:
+        li.name = mapping[li.name]
+    u.row_lidi = [mapping.get(n, n) for n in u.row_lidi]
+    u.code = prefix
+
+
+def _motif_unit(code: str, grid: np.ndarray, block: np.ndarray, col0: int, lidi_prefix: str) -> MotifUnit:
     h, w = block.shape
-    p = _smallest_period(block)
+    p, exact = _period(block)
     if h // p < 2:
-        p = h
-    q = _smallest_period(block.T)
-    if w // q < 2:
-        q = w
-    unit = block[:p]
+        p, exact = h, True
+    unit = _unit_rows(block, p) if not exact else block[:p]
+    q = _col_period(unit)
     repeats, rem = divmod(h, p)
 
     names: dict[bytes, str] = {}
@@ -406,11 +579,11 @@ def _lajur_type(letter: str, grid: np.ndarray, block: np.ndarray, profile: Featu
     row_lidi: list[str] = []
     for r in range(p):
         if not unit[r].any():
-            row_lidi.append("-")  # plain weft row, no lidi needed
+            row_lidi.append("-")
             continue
         key = np.packbits(unit[r]).tobytes()
         if key not in names:
-            names[key] = f"L{len(names) + 1}"
+            names[key] = f"{lidi_prefix}{len(names) + 1}"
             bits = "".join("1" if v else "0" for v in unit[r])
             lidi.append(Lidi(names[key], bits, lidi_notation(bits), [], int(unit[r].sum())))
         row_lidi.append(names[key])
@@ -425,31 +598,88 @@ def _lajur_type(letter: str, grid: np.ndarray, block: np.ndarray, profile: Featu
         vals, cnt = np.unique(m_vals, return_counts=True)
         sungkit = [int(v) for v in vals[np.argsort(-cnt)][:3]]
     dasar = _mode(grid[~block]) if (~block).any() else _mode(grid)
-
-    # show the window of one horizontal unit that holds the most motif cells
-    span = min(q, UNIT_VIEW_COLS)
-    dens = unit[:, :q].sum(axis=0)
-    win = np.convolve(dens, np.ones(span, dtype=int), mode="valid")
-    c0 = int(np.argmax(win)) if win.size else 0
-    status = "exact" if profile.grid_reference.recoverability_status == "exact" else "approximate"
-    return LajurType(
-        letter=letter,
-        title=f"Lajur {letter}",
+    return MotifUnit(
+        code=code,
+        col_start=col0,
+        col_end=col0 + w,
         unit_rows=p,
         unit_cols=q,
         repeats=repeats,
         remainder_rows=rem,
-        lidi=lidi[:MAX_LIDI_LISTED],
+        lidi=lidi,
         row_lidi=row_lidi,
-        unit_grid=grid[:p, c0:c0 + span].tolist(),
-        unit_motif=unit[:, c0:c0 + span].tolist(),
-        view_col_start=c0,
+        unit_grid=grid[:p].tolist(),
+        unit_motif=unit.tolist(),
         sungkit_colors=sungkit,
         dasar_color=dasar,
-        status=status,
-        lidi_truncated=len(lidi) > MAX_LIDI_LISTED,
-        total_lidi=len(lidi),
+        exact=exact,
     )
+
+
+def motif_groups(mask: np.ndarray, tol: float = 0.0, gap: int = 3) -> list[tuple[int, int, list[int]]]:
+    """figures across one unit: column ranges with motif, identical figures grouped.
+
+    returns [(c0, c1, positions)] where positions are the start helai of every copy."""
+    groups: list[tuple[int, int, list[int]]] = []
+    for a, b in _jalur_ranges(mask, gap=gap):
+        sub = mask[:, a:b]
+        for c0, c1, pos in groups:
+            if c1 - c0 == b - a:
+                ref = mask[:, c0:c1]
+                if np.count_nonzero(ref ^ sub) <= tol * max(1, int(ref.sum())):
+                    pos.append(a)
+                    break
+        else:
+            groups.append((a, b, [a]))
+    return groups
+
+
+def _refine_ranges(block: np.ndarray, ranges: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """split a non-repeating jalur into tighter sub-jalur when that makes them repeat."""
+    out: list[tuple[int, int]] = []
+    h = block.shape[0]
+    for a, b in ranges:
+        p, _ = _period(block[:, a:b])
+        if h // p >= 2:
+            out.append((a, b))
+            continue
+        subs = [(a + x, a + y) for x, y in _jalur_ranges(block[:, a:b], gap=0)]
+        if len(subs) >= 2 and sum(h // _period(block[:, x:y])[0] >= 2 for x, y in subs) >= 1:
+            out.extend(subs)
+        else:
+            out.append((a, b))
+    return out
+
+
+def _lajur_type(letter: str, grid: np.ndarray, block: np.ndarray, profile: FeatureProfile) -> LajurType:
+    h, w = block.shape
+    full = _motif_unit(letter, grid, block, 0, letter)
+    mode = "lebar"
+    units = [full]
+    # a lajur whose whole row never repeats but that holds separate motif columns (common in ulos
+    # with motifs along the lungsi) is split into jalur, each with its own repeat
+    if full.repeats < 2 and h >= 40:
+        ranges = _jalur_ranges(block)
+        if len(ranges) >= 2:
+            cand: list[MotifUnit] = []
+            seen: dict[bytes, str] = {}
+            for a, b in _refine_ranges(block, ranges):
+                code = f"J{len(cand) + 1}"
+                u = _motif_unit(code, grid[:, a:b], block[:, a:b], a, f"{code}-")
+                sig = np.packbits(np.array(u.unit_motif), axis=1).tobytes() + bytes([u.unit_rows % 256, u.width % 256])
+                if sig in seen:
+                    u.same_as = seen[sig]
+                else:
+                    seen[sig] = code
+                cand.append(u)
+            # only worth it when most motif cells sit in jalur that repeat on their own
+            total = int(block.sum())
+            repeating = sum(int(block[:, u.col_start:u.col_end].sum()) for u in cand if u.repeats >= 2)
+            if total and repeating >= 0.5 * total:
+                mode, units = "jalur", cand
+    exact_grid = profile.grid_reference.recoverability_status == "exact"
+    status = "exact" if exact_grid and all(u.exact for u in units) else "approximate"
+    return LajurType(letter=letter, title=f"Lajur {letter}", height=h, mode=mode, units=units, status=status)
 
 
 def _yarns(

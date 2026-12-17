@@ -305,7 +305,31 @@ def recover_grid(
                 mean_u = float(np.mean(grid_uniformity))
                 method = f"edge_recall_h{est_h:.2f}_w{est_w:.2f}"
 
-    if method == "raw_1px_motif_grid":
+    # crisp flat-color design without one global lattice (motifs pasted at different cell sizes):
+    # a coarse estimate would merge several cells, so read every pixel as one cell instead
+    if (
+        method != "raw_1px_motif_grid"
+        and (uncertain_ratio > 0.01 or mean_u < 0.98)
+        and h * w <= 4_000_000
+        and len(np.unique(cropped_rgba[:, :, :3].reshape(-1, 3), axis=0)) <= 16
+    ):
+        p_rgb, p_active, p_uncertain, p_uniformity = _evaluate_grid(
+            cropped_rgba, foreground_mask, 1.0, 1.0, u_thresh
+        )
+        est_h = est_w = 1.0
+        grid_rgb, grid_active, grid_uncertain, grid_uniformity = p_rgb, p_active, p_uncertain, p_uniformity
+        grid_u_score = float(np.mean(~grid_uncertain))
+        uncertain_ratio = float(np.mean(grid_uncertain))
+        mean_u = float(np.mean(grid_uniformity))
+        method = "pixel_grid_no_lattice"
+
+    if method == "pixel_grid_no_lattice":
+        status = "approximate"
+        reason = (
+            "Gambar berwarna tegas tanpa satu kisi kotak yang konsisten; setiap piksel dibaca sebagai satu sel "
+            "(sesuai konvensi motif Modul Lidi: satu baris piksel = satu lidi)."
+        )
+    elif method == "raw_1px_motif_grid":
         status = "exact"
         reason = f"Citra motif mentah ({w}x{h} piksel) dipetakan 1:1 sebagai sel grid digital."
     elif uncertain_ratio > u_max or grid_u_score < 0.5:
