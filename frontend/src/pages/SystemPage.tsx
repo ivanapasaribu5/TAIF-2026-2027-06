@@ -1,0 +1,156 @@
+import React, { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Save, ShieldCheck } from 'lucide-react';
+import { api } from '../services/api';
+import { ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from '../components/UI';
+
+export function SystemPage() {
+  const qc = useQueryClient();
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['system-info'],
+    queryFn: api.systemInfo,
+  });
+
+  const [newVersion, setNewVersion] = useState('');
+  const [notes, setNotes] = useState('');
+  const [cellUniformity, setCellUniformity] = useState('0.8');
+  const [colorMerge, setColorMerge] = useState('2.5');
+  const [dryRunResult, setDryRunResult] = useState<any | null>(null);
+
+  useEffect(() => {
+    if (data?.config) {
+      setNewVersion(data.config.config_version);
+      setCellUniformity(String(data.config.extraction.cell_uniformity_threshold));
+      setColorMerge(String(data.config.extraction.color_merge_delta_e00));
+    }
+  }, [data]);
+
+  const updateCfg = useMutation({
+    mutationFn: (dryRun: boolean) =>
+      api.updateConfig(
+        {
+          config_version: newVersion,
+          notes,
+          extraction: {
+            cell_uniformity_threshold: Number(cellUniformity),
+            color_merge_delta_e00: Number(colorMerge),
+          },
+        },
+        dryRun
+      ),
+    onSuccess: (res) => {
+      if (res.dry_run) {
+        setDryRunResult(res);
+      } else {
+        setDryRunResult(null);
+        qc.invalidateQueries({ queryKey: ['system-info'] });
+        qc.invalidateQueries({ queryKey: ['health'] });
+      }
+    },
+  });
+
+  if (isLoading) return <LoadingSpinner />;
+  if (error) return <ErrorBanner message={(error as Error).message} />;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Configuration & System"
+        description="Status DuckDB, Oxigraph, integrasi repository ModulLidi & Ulospedia, konfigurasi berversi, dan log sistem."
+      />
+
+      {/* System Status Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div className="card p-4 space-y-1">
+          <div className="text-[#788596]">Pipeline & Config</div>
+          <div className="text-sm font-semibold text-[#263445]">
+            v{data.pipeline_version} / cfg v{data.config.config_version}
+          </div>
+          <div className="font-mono text-[11px] text-[#788596]">Hash: {data.config_hash}</div>
+        </div>
+        <div className="card p-4 space-y-1">
+          <div className="text-[#788596]">DuckDB & Oxigraph</div>
+          <div className="flex items-center gap-2 mt-1">
+            <StatusBadge status={data.database.exists ? 'healthy' : 'belum_diperiksa'} />
+            <span className="font-semibold">{data.oxigraph.total_quads} quads</span>
+          </div>
+        </div>
+        <div className="card p-4 space-y-1">
+          <div className="text-[#788596]">Repository ModulLidi</div>
+          <div className="flex items-center gap-2 mt-1">
+            <StatusBadge status={data.repositories.modullidi.available ? 'valid' : 'invalid'} />
+            <span>{data.palette_reference_count} warna (C001–C035)</span>
+          </div>
+          <div className="text-[11px] text-[#788596]">
+            {data.repositories.modullidi.motif_assets_count} aset motif terdeteksi
+          </div>
+        </div>
+        <div className="card p-4 space-y-1">
+          <div className="text-[#788596]">Repository Ulospedia</div>
+          <div className="flex items-center gap-2 mt-1">
+            <StatusBadge status={data.repositories.ulospedia.available ? 'valid' : 'invalid'} />
+            <span>Vue 3 SPA Adapter</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Parameter Configuration Editor (Versioned + Dry-Run Check) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="card p-5 space-y-3 text-xs">
+          <h3 className="text-sm font-semibold text-[#263445]">Pembaruan Konfigurasi Berversi</h3>
+          <p className="text-[#788596]">
+            Setiap perubahan parameter wajib menaikkan <code>config_version</code> dan diperiksa sebelum diterapkan.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1">
+              <span className="font-medium">Config Version</span>
+              <input className="input-base" value={newVersion} onChange={(e) => setNewVersion(e.target.value)} />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium">Keseragaman Isi Sel</span>
+              <input className="input-base" type="number" step="0.05" value={cellUniformity} onChange={(e) => setCellUniformity(e.target.value)} />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium">Penggabungan Warna ΔE00</span>
+              <input className="input-base" type="number" step="0.1" value={colorMerge} onChange={(e) => setColorMerge(e.target.value)} />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium">Catatan Perubahan</span>
+              <input className="input-base" placeholder="Alasan kalibrasi Kelompok A..." value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </label>
+          </div>
+          {updateCfg.isError && <ErrorBanner message={(updateCfg.error as Error).message} />}
+          {dryRunResult && (
+            <div className="p-3 rounded-lg bg-[#EDF7F3] border border-[#C6E6DA] text-[#39866D] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4" />
+              Pemeriksaan valid! Config hash baru: <span className="font-mono">{dryRunResult.config_hash}</span>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button className="btn-outline" onClick={() => updateCfg.mutate(true)} disabled={updateCfg.isPending}>
+              <ShieldCheck className="w-4 h-4" /> Periksa (Dry-Run)
+            </button>
+            <button className="btn-primary" onClick={() => updateCfg.mutate(false)} disabled={updateCfg.isPending}>
+              <Save className="w-4 h-4" /> Terapkan Versi Baru
+            </button>
+          </div>
+        </div>
+
+        <div className="card p-5 space-y-2 text-xs">
+          <h3 className="text-sm font-semibold text-[#263445]">Parameter Aktif Lengkap</h3>
+          <pre className="bg-[#F7F8FA] p-3 rounded-lg border border-[#E7EBF0] overflow-auto max-h-64 text-[11px]">
+            {JSON.stringify(data.config.extraction, null, 2)}
+          </pre>
+        </div>
+      </div>
+
+      {/* Storage Paths & Logs */}
+      <div className="card p-5 space-y-3 text-xs">
+        <h3 className="text-sm font-semibold text-[#263445]">Log Sistem Terbaru</h3>
+        <pre className="bg-[#F7F8FA] p-3 rounded-lg border border-[#E7EBF0] overflow-auto max-h-48 font-mono text-[11px] text-[#546476]">
+          {(data.logs_tail || []).length > 0 ? data.logs_tail.join('\n') : 'Belum ada catatan log.'}
+        </pre>
+      </div>
+    </div>
+  );
+}

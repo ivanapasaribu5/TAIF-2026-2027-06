@@ -23,7 +23,12 @@ venv/
 Thumbs.db
 
 # Extraction output
-# output/ ikut di-commit sebagai contoh hasil ekstraksi
+output/
+outputs/
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
 
 # Dataset (lihat data/README.md)
 data/raw/*

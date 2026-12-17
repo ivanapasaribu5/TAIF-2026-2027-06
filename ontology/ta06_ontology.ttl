@@ -1,0 +1,35 @@
+@prefix ta06: <http://ta06.ditenun.id/ontology#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<http://ta06.ditenun.id/ontology> a owl:Ontology ;
+    rdfs:label "TA06 DiTenun Visual Feature & Cultural Knowledge Graph Ontology"@en ;
+    owl:versionInfo "1.0.0" .
+
+# --- Core Classes (Three-Layer Architecture) ---
+ta06:Design a owl:Class ; rdfs:subClassOf prov:Entity ; rdfs:label "Ulos Design"@en .
+ta06:SourceImage a owl:Class ; rdfs:subClassOf prov:Entity ; rdfs:label "Source Image"@en .
+ta06:FeatureProfile a owl:Class ; rdfs:subClassOf prov:Entity ; rdfs:label "Visual Feature Profile"@en .
+ta06:ExtractionActivity a owl:Class ; rdfs:subClassOf prov:Activity ; rdfs:label "Visual Extraction Activity"@en .
+ta06:ExtractionAgent a owl:Class ; rdfs:subClassOf prov:Agent ; rdfs:label "Extraction Software Agent"@en .
+
+ta06:VisualFeature a owl:Class ; rdfs:label "Visual Feature"@en .
+ta06:StructuralFeature a owl:Class ; rdfs:subClassOf ta06:VisualFeature ; rdfs:label "Structural Feature (S1-S5)"@en .
+ta06:ColorFeature a owl:Class ; rdfs:subClassOf ta06:VisualFeature ; rdfs:label "Color Feature (C1-C4)"@en .
+ta06:PaletteColor a owl:Class ; rdfs:label "Extracted Palette Color"@en .
+ta06:PaletteCandidate a owl:Class ; rdfs:label "Digital Thread Palette Candidate (C001-C035)"@en .
+ta06:TextileBand a owl:Class ; rdfs:label "Textile Band (Lajur)"@en .
+ta06:MotifComponent a owl:Class ; rdfs:label "Motif Component"@en .
+ta06:MotifGroup a owl:Class ; rdfs:label "Motif Group"@en .
+ta06:DigitalArtifact a owl:Class ; rdfs:subClassOf prov:Entity ; rdfs:label "Digital Artifact"@en .
+ta06:PatternSheet a owl:Class ; rdfs:subClassOf prov:Entity ; rdfs:label "Working Pattern Sheet Draft"@en .
+ta06:FeatureRelationship a owl:Class ; rdfs:label "Inter-Feature Relationship"@en .
+
+# Cultural Claims Layer (strictly separated from Visual Features)
+ta06:UlosType a owl:Class ; rdfs:label "Ulos Type"@en .
+ta06:CulturalClaim a owl:Class ; rdfs:subClassOf prov:Entity ; rdfs:label "Cultural Claim"@en .
+ta06:CulturalSource a owl:Class ; rdfs:subClassOf prov:Entity ; rdfs:label "Cultural Source Document"@en .
+ta06:ClaimStatusEvent a owl:Class ; rdfs:subClassOf prov:Activity ; rdfs:label "Claim Verification Status Event"@en .

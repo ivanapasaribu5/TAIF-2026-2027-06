@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #F7F8FA;
+    color: #263445;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white border border-[#E7EBF0] rounded-xl shadow-[0_1px_2px_rgba(35,59,89,0.04)];
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#233B59] text-white text-sm font-medium hover:bg-[#1B2F47] transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-teal {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#39877F] text-white text-sm font-medium hover:bg-[#2F716A] transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-[#E7EBF0] text-[#263445] text-sm font-medium hover:bg-[#F7F8FA] transition-colors disabled:opacity-50;
+  }
+
+  .input-base {
+    @apply w-full rounded-lg border border-[#E7EBF0] bg-white px-3 py-2 text-sm text-[#263445] placeholder-[#788596] focus:outline-none focus:ring-2 focus:ring-[#7198BB]/40 focus:border-[#233B59];
+  }
+
+  .search-box {
+    @apply flex items-center gap-2.5 h-10 w-full rounded-lg border border-[#E7EBF0] bg-white px-3.5 text-sm text-[#263445] transition-colors focus-within:border-[#233B59] focus-within:ring-2 focus-within:ring-[#7198BB]/35;
+  }
+
+  .search-box input {
+    @apply w-full bg-transparent text-sm text-[#263445] placeholder-[#788596] focus:outline-none;
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes weavePulse {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@keyframes subtleDrift {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-slide-up-delay {
+  animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+.animate-weave-pulse {
+  animation: weavePulse 4.5s ease-in-out infinite;
+}
+
+.animate-subtle-drift {
+  animation: subtleDrift 6s ease-in-out infinite;
+}
