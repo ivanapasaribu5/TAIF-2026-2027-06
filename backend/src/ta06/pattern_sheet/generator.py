@@ -260,11 +260,19 @@ def generate_pattern_sheet_pdf(
 
     # 3. Palet Warna
     story.append(Paragraph("3. Palet Warna & Kandidat Kode Digital", h2_style))
-    pal_rows = [["HEX", "Peran", "Luas (%)", "ΔE00 Dominan", "3 Kandidat Digital (C001–C035)"]]
+    cell_style = ParagraphStyle("PalCell", parent=body_style, fontSize=8, leading=10, spaceAfter=0, spaceBefore=0)
+    pal_rows = [["Nama Warna", "HEX", "Peran", "Luas (%)", "ΔE00 Dominan", "3 Kandidat Digital (C001–C035)"]]
     for p in profile.palette[:12]:
-        cands = ", ".join(f"{c.code} (ΔE={c.delta_e00:.1f})" for c in p.digital_candidates) or "-"
-        pal_rows.append([p.hex, p.role, f"{p.area_ratio * 100:.2f}%", f"{p.delta_e00_to_dominant:.2f}", cands])
-    t_pal = Table(pal_rows, colWidths=[24 * mm, 24 * mm, 22 * mm, 28 * mm, 80 * mm])
+        cands = ", ".join(f"{c.code} {c.name} (ΔE={c.delta_e00:.1f})" for c in p.digital_candidates) or "-"
+        pal_rows.append([
+            Paragraph(f"<b>{p.name}</b>", cell_style),
+            p.hex,
+            p.role,
+            f"{p.area_ratio * 100:.2f}%",
+            f"{p.delta_e00_to_dominant:.2f}",
+            Paragraph(cands, cell_style),
+        ])
+    t_pal = Table(pal_rows, colWidths=[30 * mm, 18 * mm, 18 * mm, 16 * mm, 20 * mm, 76 * mm])
     t_pal.setStyle(
         TableStyle([
             ("FONTSIZE", (0, 0), (-1, -1), 8),

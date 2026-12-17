@@ -173,7 +173,8 @@ export function LandingPage() {
                                 className="w-3 h-3 rounded-sm border border-[#E7EBF0]"
                                 style={{ backgroundColor: c.hex }}
                               />
-                              <span className="font-mono">{c.hex}</span>
+                              <span className="font-medium">{c.name || c.hex}</span>
+                              {c.name && <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>}
                               {c.top_candidate && (
                                 <span className="text-[#39877F] font-mono">≈{c.top_candidate}</span>
                               )}
@@ -378,8 +379,9 @@ export function LandingPage() {
                       {(detailItem.palette || []).map((c: any, idx: number) => (
                         <tr key={idx}>
                           <td className="py-2 px-3.5 flex items-center gap-2">
-                            <span className="w-4 h-4 rounded border border-[#E7EBF0]" style={{ backgroundColor: c.hex }} />
-                            <span className="font-mono">{c.hex}</span>
+                            <span className="w-4 h-4 rounded border border-[#E7EBF0] shrink-0" style={{ backgroundColor: c.hex }} />
+                            <span className="font-medium">{c.name || c.hex}</span>
+                            {c.name && <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>}
                           </td>
                           <td className="py-2 px-3 capitalize">{c.role}</td>
                           <td className="py-2 px-3">{(c.area_ratio * 100).toFixed(2)}%</td>

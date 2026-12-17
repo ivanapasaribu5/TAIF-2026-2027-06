@@ -272,6 +272,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
                     "palette": [
                         {
                             "hex": p.hex,
+                            "name": p.name,
                             "role": p.role,
                             "area_ratio": p.area_ratio,
                             "top_candidate": p.digital_candidates[0].code if p.digital_candidates else None,

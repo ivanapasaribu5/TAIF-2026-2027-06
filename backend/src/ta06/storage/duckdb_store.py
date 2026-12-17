@@ -601,13 +601,8 @@ class DuckDBStore:
                             b.recoverability_status,
                         ],
                     )
-                for m in profile.motifs:
-                    con.execute(
-                        """
-                        INSERT INTO motifs
-                        (id, profile_id, design_id, motif_id, group_id, band_id, grid_bbox_json, pixel_bbox_json, area_cells, area_ratio, is_small_motif, dominant_color_index, similarity_to_group, recoverability_status)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """,
+                # one batched insert: per-row execute is slow for fine grids with many motifs
+                motif_rows = [
                         [
                             f"mtf-{uuid.uuid4().hex[:12]}",
                             profile.profile_id,
@@ -623,7 +618,17 @@ class DuckDBStore:
                             m.dominant_color_index,
                             m.similarity_to_group,
                             m.recoverability_status,
-                        ],
+                        ]
+                    for m in profile.motifs
+                ]
+                if motif_rows:
+                    con.executemany(
+                        """
+                        INSERT INTO motifs
+                        (id, profile_id, design_id, motif_id, group_id, band_id, grid_bbox_json, pixel_bbox_json, area_cells, area_ratio, is_small_motif, dominant_color_index, similarity_to_group, recoverability_status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        motif_rows,
                     )
                 for art in profile.artifact_references:
                     con.execute(

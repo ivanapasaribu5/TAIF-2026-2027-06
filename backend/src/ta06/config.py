@@ -38,6 +38,7 @@ class ExtractionParams(BaseModel):
     motif_similarity_threshold: float = Field(default=0.90, ge=0.0, le=1.0)
     alpha_foreground_threshold: int = Field(default=128, ge=1, le=255)
     white_bg_luminance_threshold: int = Field(default=240, ge=150, le=255)
+    crop_to_foreground: bool = True
 
 
 class RobustnessParams(BaseModel):

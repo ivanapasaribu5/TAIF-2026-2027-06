@@ -27,6 +27,71 @@ class GridRecoveryResult:
     detection_method: str
 
 
+def _group_median(values, cell_ids, mask, n_cells):
+    """per-cell median of values[mask] grouped by cell_ids (same as np.median), nan where empty."""
+    v = values[mask]
+    c = cell_ids[mask]
+    out = np.full(n_cells, np.nan, dtype=np.float64)
+    if len(v) == 0:
+        return out
+    order = np.lexsort((v, c))
+    v, c = v[order], c[order]
+    counts = np.bincount(c, minlength=n_cells)
+    starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
+    has = counts > 0
+    lo = starts[has] + (counts[has] - 1) // 2
+    hi = starts[has] + counts[has] // 2
+    out[has] = (v[lo].astype(np.float64) + v[hi].astype(np.float64)) / 2.0
+    return out
+
+def _evaluate_grid_vectorized(
+    rgba: np.ndarray,
+    fg_mask: np.ndarray,
+    cell_h: float,
+    cell_w: float,
+    uniformity_thresh: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
+    """Vectorized _evaluate_grid with identical results; None when cell spans overlap."""
+    h, w = rgba.shape[:2]
+    rows = max(1, int(round(h / cell_h)))
+    cols = max(1, int(round(w / cell_w)))
+    y_edges = np.linspace(0, h, rows + 1).round().astype(int)
+    x_edges = np.linspace(0, w, cols + 1).round().astype(int)
+    # same cell spans as the loop version (each cell at least 1 px; later cells may overlap)
+    ry = np.full(h, -1); cx = np.full(w, -1)
+    y0 = y_edges[:-1]; y1 = np.maximum(y0 + 1, y_edges[1:])
+    x0 = x_edges[:-1]; x1 = np.maximum(x0 + 1, x_edges[1:])
+    simple = np.all(y1[:-1] <= y0[1:]) and np.all(x1[:-1] <= x0[1:])
+    if not simple:
+        return None  # overlapping spans: caller falls back to the loop
+    for r in range(rows): ry[y0[r]:y1[r]] = r
+    for c in range(cols): cx[x0[c]:x1[c]] = c
+    valid = (ry[:, None] >= 0) & (cx[None, :] >= 0)
+    cell = (ry[:, None] * cols + cx[None, :])
+    n = rows * cols
+    cell_f = cell[valid]
+    rgb = rgba[:, :, :3][valid].astype(np.float32)
+    fg = fg_mask[valid]
+    size = np.bincount(cell_f, minlength=n).astype(np.float64)
+    fg_frac = np.bincount(cell_f, weights=fg, minlength=n) / np.maximum(size, 1)
+    active = fg_frac >= 0.5
+    fg_any = np.bincount(cell_f, weights=fg, minlength=n) > 0
+    use_fg = active & fg_any
+    med = np.zeros((n, 3))
+    for ch in range(3):
+        m_fg = _group_median(rgb[:, ch], cell_f, fg, n)
+        m_all = _group_median(rgb[:, ch], cell_f, np.ones_like(fg), n)
+        med[:, ch] = np.where(use_fg, m_fg, m_all)
+    grid_rgb = np.clip(np.round(med), 0, 255).astype(np.uint8)
+    med32 = med.astype(np.float32)
+    dist = np.linalg.norm(rgb - med32[cell_f], axis=1)
+    color_cons = np.bincount(cell_f, weights=(dist <= 18.0), minlength=n) / np.maximum(size, 1)
+    fg_cons = np.where(active, fg_frac, 1.0 - fg_frac)
+    uni = np.minimum(fg_cons, color_cons).astype(np.float32)
+    shape = (rows, cols)
+    return grid_rgb.reshape(rows, cols, 3), active.reshape(shape), (uni < uniformity_thresh).reshape(shape), uni.reshape(shape)
+
+
 def _evaluate_grid(
     rgba: np.ndarray,
     fg_mask: np.ndarray,
@@ -35,6 +100,9 @@ def _evaluate_grid(
     uniformity_thresh: float,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Sample image into a (rows, cols) grid and compute per-cell uniformity."""
+    fast = _evaluate_grid_vectorized(rgba, fg_mask, cell_h, cell_w, uniformity_thresh)
+    if fast is not None:
+        return fast
     h, w = rgba.shape[:2]
     rows = max(1, int(round(h / cell_h)))
     cols = max(1, int(round(w / cell_w)))
@@ -111,6 +179,49 @@ def _estimate_cell_size_1d(signal: np.ndarray, expected: int = 10) -> tuple[floa
     return best_size, best_score
 
 
+def _estimate_pitch_recall(
+    rgb: np.ndarray, axis: int, lo: float = 1.5, hi: float = 40.0, need: float = 0.9
+) -> float | None:
+    """Largest (possibly fractional) cell pitch whose boundaries explain >= `need` of all edges.
+
+    Handles nearest-neighbour upscales by non-integer factors (e.g. 2.2 px cells), where
+    boundaries fall at floor(phase + k * pitch). Returns None when no lattice explains the
+    edges (blurred / resampled JPEG), so the caller can fall back.
+    """
+    diff = np.abs(np.diff(rgb.astype(np.float32), axis=axis)).sum(axis=2)
+    prof = diff.mean(axis=1 - axis)
+    n = len(prof)
+    total = float(prof.sum())
+    if n < 6 or total < 1e-5:
+        return None
+
+    # narrow the search: the shortest common run between edges is floor(pitch)
+    edges = diff > 30.0
+    lines = edges if axis == 0 else edges.T  # each line runs along the pitch axis
+    step = max(1, lines.shape[1] // 200)
+    runs: list[np.ndarray] = []
+    for line in lines.T[::step]:
+        pos = np.flatnonzero(line)
+        if len(pos) > 1:
+            runs.append(np.diff(pos))
+    if runs:
+        rl = np.concatenate(runs)
+        counts = np.bincount(rl)
+        common = np.flatnonzero(counts >= max(3, 0.02 * len(rl)))
+        if len(common):
+            lo = max(lo, float(common[0]) - 0.5)
+            hi = min(hi, float(common[0]) + 1.5)
+
+    best = None
+    for p in np.arange(lo, min(hi, n / 2), 0.005):
+        phases = np.arange(0.0, p, 0.1 if p <= 4 else 0.25)
+        k = np.arange(1.0, n + 1, p)
+        idx = np.clip(np.floor(phases[:, None] + k[None, :]).astype(int) - 1, 0, n - 1)
+        if float(prof[idx].sum(axis=1).max()) / total >= need:
+            best = float(p)
+    return round(best, 3) if best else None
+
+
 def recover_grid(
     cropped_rgba: np.ndarray,
     foreground_mask: np.ndarray,
@@ -177,6 +288,22 @@ def recover_grid(
     grid_u_score = float(np.mean(~grid_uncertain))
     uncertain_ratio = float(np.mean(grid_uncertain))
     mean_u = float(np.mean(grid_uniformity))
+
+    # integer candidates failed: retry with a fractional pitch (non-integer nearest-neighbour upscale)
+    if method != "raw_1px_motif_grid" and (uncertain_ratio > u_max or grid_u_score < 0.5):
+        rec_h = _estimate_pitch_recall(cropped_rgba[:, :, :3], axis=0)
+        rec_w = _estimate_pitch_recall(cropped_rgba[:, :, :3], axis=1)
+        if rec_h and rec_w:
+            r_rgb, r_active, r_uncertain, r_uniformity = _evaluate_grid(
+                cropped_rgba, foreground_mask, rec_h, rec_w, u_thresh
+            )
+            if float(np.mean(r_uncertain)) < uncertain_ratio:
+                est_h, est_w = rec_h, rec_w
+                grid_rgb, grid_active, grid_uncertain, grid_uniformity = r_rgb, r_active, r_uncertain, r_uniformity
+                grid_u_score = float(np.mean(~grid_uncertain))
+                uncertain_ratio = float(np.mean(grid_uncertain))
+                mean_u = float(np.mean(grid_uniformity))
+                method = f"edge_recall_h{est_h:.2f}_w{est_w:.2f}"
 
     if method == "raw_1px_motif_grid":
         status = "exact"

@@ -21,6 +21,7 @@ extraction:
   motif_similarity_threshold: 0.90       # Kemiripan motif
   alpha_foreground_threshold: 128        # Ambang transparansi PNG RGBA
   white_bg_luminance_threshold: 240      # Ambang latar putih bila tanpa alpha
+  crop_to_foreground: false              # false = grid menutupi seluruh gambar input
 
 robustness:
   resize_scales: [0.5, 0.75, 1.5, 2.0]
