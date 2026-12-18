@@ -82,17 +82,78 @@ export function SystemPage() {
             <span>{data.palette_reference_count} warna (C001–C035)</span>
           </div>
           <div className="text-[11px] text-[#788596]">
-            {data.repositories.modullidi.motif_assets_count} aset motif terdeteksi
+            {data.repositories.modullidi.motif_assets_count} motif •{' '}
+            {data.repositories.modullidi.colored_outputs_count ?? 0} pewarnaan •{' '}
+            {data.repositories.modullidi.user_images_count ?? 0} user •{' '}
+            {data.repositories.modullidi.row_slices_count ?? 0} slices
           </div>
         </div>
         <div className="card p-4 space-y-1">
-          <div className="text-[#788596]">Repository Ulospedia</div>
+          <div className="text-[#788596]">Repository Ulospedia & Auto-Sync</div>
           <div className="flex items-center gap-2 mt-1">
             <StatusBadge status={data.repositories.ulospedia.available ? 'valid' : 'invalid'} />
-            <span>Vue 3 SPA Adapter</span>
+            <span className="capitalize">Sync: {data.auto_sync?.state || 'idle'}</span>
+          </div>
+          <div className="text-[11px] text-[#788596]">
+            Siklus selesai: {data.auto_sync?.runs_completed ?? 0} • Interval {data.auto_sync?.auto_poll_interval_seconds ?? 120}s
           </div>
         </div>
       </div>
+
+      {/* Full ModulLidi Metadata: Palette C001-C035, Characteristics & Optional MySQL */}
+      {data.modullidi_metadata && (
+        <div className="card p-5 space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[#263445]">
+              Metadata Lengkap ModulLidi (Palet C001–C035, Karakteristik & Status MySQL)
+            </h3>
+            <span className="text-[11px] text-[#788596]">
+              Mode Generasi: {Object.values(data.modullidi_metadata.supported_modes || {}).join(', ')}
+            </span>
+          </div>
+
+          {/* 35 Thread Palette Swatches */}
+          <div className="space-y-1.5">
+            <div className="font-medium text-[#263445]">
+              Palet Benang Digital ({(data.modullidi_metadata.palette || []).length} warna)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(data.modullidi_metadata.palette || []).map((c: any) => (
+                <div
+                  key={c.code}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-[#E7EBF0] bg-[#FAFBFD]"
+                  title={`${c.code} • HEX ${c.hex} • HSV(${c.hsv?.join(',')})`}
+                >
+                  <span className="w-3.5 h-3.5 rounded-sm border border-[#D4DCE6]" style={{ backgroundColor: c.hex }} />
+                  <span className="font-mono font-semibold text-[#233B59]">{c.code}</span>
+                  <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Optional MySQL ModulLidi Metadata Status */}
+          {data.modullidi_metadata.mysql_metadata && (
+            <div className="rounded-lg border border-[#E7EBF0] bg-[#FAFBFD] p-3 space-y-1">
+              <div className="font-medium text-[#263445] flex items-center gap-2">
+                <span>Koneksi Read-Only MySQL ModulLidi (Motif & MotifForm1):</span>
+                <StatusBadge status={data.modullidi_metadata.mysql_metadata.connected ? 'healthy' : 'belum_diperiksa'} />
+              </div>
+              {data.modullidi_metadata.mysql_metadata.connected ? (
+                <div className="text-[11px] text-[#39866D]">
+                  Terhubung ke {data.modullidi_metadata.mysql_metadata.database} —{' '}
+                  {data.modullidi_metadata.mysql_metadata.motif_form1_count} record MotifForm1 &{' '}
+                  {data.modullidi_metadata.mysql_metadata.motif_count} record Motif terbaca.
+                </div>
+              ) : (
+                <div className="text-[11px] text-[#788596]">
+                  {data.modullidi_metadata.mysql_metadata.reason}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Parameter Configuration Editor (Versioned + Dry-Run Check) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

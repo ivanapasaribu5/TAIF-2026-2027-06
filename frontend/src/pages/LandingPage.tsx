@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, Download, Eye, Layers, Search, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Download, Eye, Layers, RefreshCw, Search, Sparkles, X } from 'lucide-react';
 import { api } from '../services/api';
 import { EmptyState, ErrorBanner, LoadingSpinner, StatusBadge } from '../components/UI';
 
@@ -8,14 +8,20 @@ export function LandingPage() {
   const [search, setSearch] = useState('');
   const [ulosFilter, setUlosFilter] = useState('all');
   const [detailItem, setDetailItem] = useState<any | null>(null);
+  const [showCharacteristics, setShowCharacteristics] = useState(true);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['public-showcase', ulosFilter, search],
     queryFn: () => api.publicShowcase({ ulos_type: ulosFilter, search }),
+    refetchInterval: (query) => (query.state.data?.auto_sync?.state === 'running' ? 4000 : 25000),
   });
 
   const items: any[] = data?.items || [];
   const ulosTypes: string[] = data?.ulos_types || [];
+  const characteristics: any[] = data?.modullidi_characteristics || [];
+  const inventory = data?.modullidi_inventory;
+  const autoSync = data?.auto_sync;
+  const supportedModes: Record<string, string> = data?.modullidi_supported_modes || {};
 
   return (
     <div className="min-h-screen w-full bg-[#F7F8FA] text-[#263445] flex flex-col">
@@ -55,6 +61,65 @@ export function LandingPage() {
             </p>
           </div>
 
+          {/* Auto-Sync & Metadata Overview Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 pt-1">
+            <div className="rounded-xl border border-[#E7EBF0] bg-[#FAFBFD] px-3.5 py-2.5 text-xs">
+              <div className="text-[11px] text-[#788596]">Desain Terekstraksi</div>
+              <div className="text-base font-semibold text-[#263445] mt-0.5">
+                {data?.total ?? 0}{' '}
+                {inventory?.total_extractable ? (
+                  <span className="text-[11px] font-normal text-[#788596]">/ {inventory.total_extractable} aset</span>
+                ) : null}
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E7EBF0] bg-[#FAFBFD] px-3.5 py-2.5 text-xs">
+              <div className="text-[11px] text-[#788596]">Palet Benang ModulLidi</div>
+              <div className="text-base font-semibold text-[#263445] mt-0.5">
+                {data?.modullidi_palette_count ?? 35} <span className="text-[11px] font-normal text-[#788596]">(C001–C035)</span>
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E7EBF0] bg-[#FAFBFD] px-3.5 py-2.5 text-xs">
+              <div className="text-[11px] text-[#788596]">Karakteristik & Mode Lidi</div>
+              <div className="text-base font-semibold text-[#263445] mt-0.5">
+                {characteristics.length} ulos • {Object.keys(supportedModes).length || 4} mode
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E7EBF0] bg-[#FAFBFD] px-3.5 py-2.5 text-xs">
+              <div className="text-[11px] text-[#788596]">Klaim Budaya Ulospedia</div>
+              <div className="text-base font-semibold text-[#39877F] mt-0.5">
+                {data?.ulospedia_claims_total ?? 0} entri
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#E7EBF0] bg-[#FAFBFD] px-3.5 py-2.5 text-xs col-span-2 sm:col-span-4 lg:col-span-1">
+              <div className="text-[11px] text-[#788596] flex items-center gap-1">
+                <RefreshCw className={`w-3 h-3 ${autoSync?.state === 'running' ? 'animate-spin text-[#39877F]' : 'text-[#788596]'}`} />
+                Sinkronisasi Otomatis
+              </div>
+              <div className="text-xs font-semibold text-[#263445] mt-1 truncate">
+                {autoSync?.state === 'running'
+                  ? `Menyinkronkan (${autoSync.extracted_new || 0} baru)...`
+                  : autoSync?.state === 'completed'
+                    ? 'Aktif & Tersinkronisasi'
+                    : 'Otomatis Aktif'}
+              </div>
+            </div>
+          </div>
+
+          {autoSync?.state === 'running' && (
+            <div className="rounded-xl border border-[#C6E6DA] bg-[#EDF7F3] px-4 py-2.5 text-xs text-[#263445] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#39877F]" />
+                <span>
+                  <b>Sinkronisasi otomatis ModulLidi & Ulospedia berjalan di latar belakang</b>
+                  {autoSync.current_file ? ` — memproses ${autoSync.current_file}` : ''}
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-[#39866D]">
+                {autoSync.extracted_new || 0} baru • {autoSync.skipped_existing || 0} dilewati
+              </span>
+            </div>
+          )}
+
           {/* Clean Full-Width Search & Filter Row */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
             <div className="search-box md:max-w-md">
@@ -93,6 +158,48 @@ export function LandingPage() {
               ))}
             </div>
           </div>
+
+          {/* ModulLidi Characteristics Metadata Section */}
+          {characteristics.length > 0 && (
+            <div className="rounded-xl border border-[#E7EBF0] bg-[#FAFBFD] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowCharacteristics((v) => !v)}
+                className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[#F3F6FA] transition-colors"
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#233B59]">
+                  <Sparkles className="w-4 h-4 text-[#39877F]" />
+                  <span>Metadata Karakteristik Visual Ulos (ModulLidi: Harungguan, Sadum, Puca)</span>
+                </div>
+                {showCharacteristics ? (
+                  <ChevronUp className="w-4 h-4 text-[#788596]" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#788596]" />
+                )}
+              </button>
+              {showCharacteristics && (
+                <div className="p-4 pt-1 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  {characteristics.map((ch: any) => (
+                    <div key={ch.name} className="bg-white rounded-xl border border-[#E7EBF0] p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-sm text-[#233B59]">{ch.name}</span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#EEF4FA] text-[#233B59]">
+                          ModulLidi
+                        </span>
+                      </div>
+                      <div className="space-y-1 text-[11px] text-[#546476] leading-relaxed">
+                        <div><b className="text-[#263445]">Garis:</b> {ch.garis}</div>
+                        <div><b className="text-[#263445]">Pola:</b> {ch.pola}</div>
+                        <div><b className="text-[#263445]">Dominasi:</b> {ch.warna_dominasi}</div>
+                        <div><b className="text-[#263445]">Aksen:</b> {ch.warna_aksen}</div>
+                        <div><b className="text-[#263445]">Kontras:</b> {ch.kontras_warna}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -389,6 +496,22 @@ export function LandingPage() {
                     </tbody>
                   </table>
                 </div>
+
+                {/* Matched ModulLidi Visual Characteristic */}
+                {detailItem.modullidi_characteristic && (
+                  <div className="rounded-xl border border-[#E7EBF0] overflow-hidden text-xs">
+                    <div className="bg-[#F7F8FA] px-3.5 py-2 font-semibold text-[#263445] border-b border-[#E7EBF0]">
+                      Karakteristik Visual Referensi ModulLidi ({detailItem.modullidi_characteristic.name})
+                    </div>
+                    <div className="p-3.5 space-y-1.5 text-[11px] text-[#546476] leading-relaxed">
+                      <div><b className="text-[#263445]">Garis:</b> {detailItem.modullidi_characteristic.garis}</div>
+                      <div><b className="text-[#263445]">Pola:</b> {detailItem.modullidi_characteristic.pola}</div>
+                      <div><b className="text-[#263445]">Warna Dominasi:</b> {detailItem.modullidi_characteristic.warna_dominasi}</div>
+                      <div><b className="text-[#263445]">Warna Aksen:</b> {detailItem.modullidi_characteristic.warna_aksen}</div>
+                      <div><b className="text-[#263445]">Kontras Warna:</b> {detailItem.modullidi_characteristic.kontras_warna}</div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Right Column: Raw Paired Ulospedia Data */}

@@ -40,9 +40,11 @@ export function DatasetsPage() {
   const importModulLidi = useMutation({
     mutationFn: () =>
       api.syncAuto({
-        limit_new: 15,
+        limit_new: 0,
         include_live_ulospedia_api: true,
-        include_user_images: false,
+        include_user_images: true,
+        include_non_priority: true,
+        background: true,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['designs'] });
@@ -77,7 +79,7 @@ export function DatasetsPage() {
               disabled={importModulLidi.isPending}
             >
               <FolderInput className="w-4 h-4" />
-              {importModulLidi.isPending ? 'Mengekstrak ModulLidi...' : 'Ekstrak Sampel Nyata ModulLidi'}
+              {importModulLidi.isPending ? 'Memulai Sinkronisasi...' : 'Sinkronkan Semua Aset ModulLidi'}
             </button>
             <Link to="/admin/extract" className="btn-primary">
               Upload Gambar
@@ -89,10 +91,7 @@ export function DatasetsPage() {
       {importModulLidi.isError && <ErrorBanner message={(importModulLidi.error as Error).message} />}
       {importModulLidi.isSuccess && (
         <div className="rounded-xl border border-[#C6E6DA] bg-[#EDF7F3] px-4 py-3 text-xs text-[#39866D]">
-          Sinkronisasi SHA-256 selesai: <b>{importModulLidi.data.modullidi.extracted_new}</b> citra baru diekstrak,{' '}
-          <b>{importModulLidi.data.modullidi.skipped_existing_sha256}</b> dilewati (sudah ada),{' '}
-          <b>{importModulLidi.data.modullidi.pending_remaining}</b> tersisa. Klaim Ulospedia baru:{' '}
-          <b>{importModulLidi.data.ulospedia.repo_imported_new + importModulLidi.data.ulospedia.api_imported_new}</b>.
+          {importModulLidi.data.message || 'Sinkronisasi penuh ModulLidi & Ulospedia berjalan di latar belakang.'}
         </div>
       )}
 
@@ -108,10 +107,15 @@ export function DatasetsPage() {
           />
         </div>
         <select className="input-base" value={ulosType} onChange={(e) => setUlosType(e.target.value)}>
-          <option value="all">Semua Jenis Ulos</option>
+          <option value="all">Semua Jenis Ulos / Kategori</option>
           <option value="Harungguan">Harungguan</option>
           <option value="Sadum">Sadum</option>
           <option value="Puca">Puca</option>
+          <option value="Geometris">Geometris</option>
+          <option value="Pro Geometris">Pro Geometris</option>
+          <option value="Koleksi Admin">Koleksi Admin</option>
+          <option value="Generated">Generated</option>
+          <option value="Lainnya">Lainnya</option>
         </select>
         <select className="input-base" value={originFn} onChange={(e) => setOriginFn(e.target.value)}>
           <option value="all">Semua Fungsi Asal</option>

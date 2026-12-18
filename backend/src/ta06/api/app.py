@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import json
 import logging
+import os
 import secrets
 import shutil
 import uuid
@@ -29,7 +31,11 @@ from ta06.config import (
 from ta06.cultural_claims.service import CulturalClaimsService
 from ta06.evaluation.experiments import EvaluationRunner
 from ta06.extraction.pipeline import run_extraction_pipeline
-from ta06.ingestion.auto_sync import preview_auto_sync, run_incremental_auto_sync
+from ta06.ingestion.auto_sync import (
+    BackgroundAutoSyncManager,
+    preview_auto_sync,
+    run_incremental_auto_sync,
+)
 from ta06.knowledge_graph.competency_queries import COMPETENCY_QUERIES, list_competency_queries
 from ta06.knowledge_graph.oxigraph_store import OxigraphKGStore
 from ta06.pattern_sheet.generator import generate_pattern_sheet_pdf
@@ -90,16 +96,21 @@ class ImportModulLidiBatchRequest(BaseModel):
 
 
 class AutoSyncRequest(BaseModel):
-    limit_new: int = Field(default=12, ge=0, le=500)
+    limit_new: int = Field(default=0, ge=0, le=2000)
     include_live_ulospedia_api: bool = True
-    include_user_images: bool = False
+    include_user_images: bool = True
+    include_non_priority: bool = True
+    background: bool = False
 
 
 class AdminLoginRequest(BaseModel):
     password: str = Field(..., min_length=1)
 
 
-def create_app(paths: RuntimePaths | None = None) -> FastAPI:
+def create_app(
+    paths: RuntimePaths | None = None,
+    enable_background_sync: bool | None = None,
+) -> FastAPI:
     rt = paths or RuntimePaths()
     rt.ensure_dirs()
 
@@ -121,10 +132,35 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
     store.record_config(state["config"])
     active_sessions: set[str] = set()
 
+    sync_manager = BackgroundAutoSyncManager(
+        store=store,
+        kg=kg,
+        claims_svc=claims_svc,
+        get_config=lambda: state["config"],
+        paths=rt,
+        poll_interval_seconds=120,
+    )
+    auto_sync_enabled = (
+        enable_background_sync
+        if enable_background_sync is not None
+        else not bool(os.environ.get("PYTEST_CURRENT_TEST"))
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if auto_sync_enabled:
+            logger.info("Starting automatic background synchronization for ModulLidi & Ulospedia")
+            sync_manager.start()
+        try:
+            yield
+        finally:
+            sync_manager.stop()
+
     app = FastAPI(
         title="TA06 Research Workspace API",
         description="Visual Feature Extraction & Cultural Knowledge Graph for DiTenun",
         version=__version__,
+        lifespan=lifespan,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -194,6 +230,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         # Track usage index per type so each ModulLidi output pairs with ONE distinct/best related Ulospedia claim
         type_cursor: dict[str, int] = {}
         general_cursor = 0
+        char_map = {c.name.lower(): c.model_dump() for c in modullidi.load_characteristics()}
         items: list[dict[str, Any]] = []
 
         for d in extracted_designs:
@@ -240,6 +277,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
                 }
 
             sheet = latest_sheet_by_design.get(d["design_id"])
+            matched_char = char_map.get(ut_key)
             items.append(
                 {
                     "design_id": d["design_id"],
@@ -251,6 +289,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
                     "recoverability_status": prof.recoverability_status,
                     "image_url": f"/api/designs/{d['design_id']}/image",
                     "image_format": prof.image_metadata.format,
+                    "filename": d.get("filename"),
                     "dimensions": [prof.image_metadata.width, prof.image_metadata.height],
                     "sha256": prof.image_hash,
                     "grid": {
@@ -278,20 +317,29 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
                         }
                         for p in prof.palette[:6]
                     ],
+                    "modullidi_characteristic": matched_char,
                     "pattern_sheet_id": sheet["sheet_id"] if sheet else None,
                     "pair_match_type": pair_match_type,
                     "paired_ulospedia": paired_claim,
                 }
             )
 
+        ml_meta = modullidi.full_metadata(include_mysql=False)
         return {
             "total": len(items),
             "ulos_types": sorted({it["ulos_type"] for it in items}),
             "items": items,
+            "modullidi_characteristics": ml_meta["characteristics"],
+            "modullidi_palette_count": len(ml_meta["palette"]),
+            "modullidi_inventory": ml_meta["inventory"],
+            "modullidi_supported_modes": ml_meta["supported_modes"],
+            "ulospedia_claims_total": len(all_claims),
+            "ulospedia_status": ulospedia.status(),
+            "auto_sync": sync_manager.status(),
         }
 
     # ------------------------------------------------------------------
-    # 1. Health & Dashboard Overview
+    # 1. Health, Metadata, Auto-Sync & Dashboard Overview
     # ------------------------------------------------------------------
     @app.get("/api/health")
     def health() -> dict[str, Any]:
@@ -302,7 +350,12 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             "timestamp": utc_now_iso(),
             "duckdb_exists": rt.duckdb_path.exists(),
             "oxigraph_stats": kg.stats(),
+            "auto_sync": sync_manager.status(),
         }
+
+    @app.get("/api/modullidi/metadata")
+    def modullidi_metadata(include_mysql: bool = False) -> dict[str, Any]:
+        return modullidi.full_metadata(include_mysql=include_mysql)
 
     @app.get("/api/dashboard/summary")
     def dashboard_summary() -> dict[str, Any]:
@@ -310,14 +363,40 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         summary["kg_stats"] = kg.stats()
         summary["recent_runs"] = store.list_extraction_runs(limit=10)
         summary["config_version"] = state["config"].config_version
+        summary["auto_sync"] = sync_manager.status()
+        summary["modullidi_metadata"] = modullidi.full_metadata(include_mysql=False)
+        summary["ulospedia_status"] = ulospedia.status()
         return summary
 
+    @app.get("/api/sync/status")
+    def sync_status() -> dict[str, Any]:
+        return {
+            "auto_sync": sync_manager.status(),
+            "modullidi": modullidi.status(),
+            "ulospedia": ulospedia.status(),
+        }
+
     @app.get("/api/sync/preview")
-    def sync_preview(include_user_images: bool = False) -> dict[str, Any]:
-        return preview_auto_sync(store=store, paths=rt, include_user_images=include_user_images)
+    def sync_preview(
+        include_user_images: bool = True,
+        include_non_priority: bool = True,
+    ) -> dict[str, Any]:
+        return preview_auto_sync(
+            store=store,
+            paths=rt,
+            include_user_images=include_user_images,
+            include_non_priority=include_non_priority,
+        )
 
     @app.post("/api/sync/auto")
     def sync_auto(req: AutoSyncRequest) -> dict[str, Any]:
+        if req.background:
+            return sync_manager.trigger_background(
+                limit_new=req.limit_new,
+                include_live_ulospedia_api=req.include_live_ulospedia_api,
+                include_user_images=req.include_user_images,
+                include_non_priority=req.include_non_priority,
+            )
         return run_incremental_auto_sync(
             store=store,
             kg=kg,
@@ -327,6 +406,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             limit_new=req.limit_new,
             include_live_ulospedia_api=req.include_live_ulospedia_api,
             include_user_images=req.include_user_images,
+            include_non_priority=req.include_non_priority,
         )
 
     # ------------------------------------------------------------------
@@ -741,6 +821,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         if log_file.exists():
             lines = log_file.read_text(encoding="utf-8", errors="replace").splitlines()
             logs_tail = lines[-40:]
+        ml_meta = modullidi.full_metadata(include_mysql=True)
         return {
             "pipeline_version": __version__,
             "config": state["config"].model_dump(),
@@ -748,11 +829,13 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             "config_history": store.list_config_history(),
             "database": {"path": str(rt.duckdb_path), "exists": rt.duckdb_path.exists()},
             "oxigraph": kg.stats(),
+            "auto_sync": sync_manager.status(),
             "repositories": {
                 "modullidi": modullidi.status(),
                 "ulospedia": ulospedia.status(),
             },
-            "palette_reference_count": len(modullidi.load_palette()),
+            "modullidi_metadata": ml_meta,
+            "palette_reference_count": len(ml_meta["palette"]),
             "storage_paths": {
                 "outputs": str(rt.outputs_dir),
                 "profiles": str(rt.profiles_dir),

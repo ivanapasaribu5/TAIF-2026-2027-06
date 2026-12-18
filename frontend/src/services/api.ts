@@ -53,16 +53,31 @@ export const api = {
 
   health: () => request<any>('/health'),
   dashboardSummary: () => request<any>('/dashboard/summary'),
-  syncPreview: (includeUserImages = false) =>
-    request<any>(`/sync/preview?include_user_images=${includeUserImages ? 'true' : 'false'}`),
-  syncAuto: (body: { limit_new?: number; include_live_ulospedia_api?: boolean; include_user_images?: boolean } = {}) =>
+  modullidiMetadata: (includeMysql = false) =>
+    request<any>(`/modullidi/metadata?include_mysql=${includeMysql ? 'true' : 'false'}`),
+  syncStatus: () => request<any>('/sync/status'),
+  syncPreview: (includeUserImages = true, includeNonPriority = true) =>
+    request<any>(
+      `/sync/preview?include_user_images=${includeUserImages ? 'true' : 'false'}&include_non_priority=${includeNonPriority ? 'true' : 'false'}`
+    ),
+  syncAuto: (
+    body: {
+      limit_new?: number;
+      include_live_ulospedia_api?: boolean;
+      include_user_images?: boolean;
+      include_non_priority?: boolean;
+      background?: boolean;
+    } = {}
+  ) =>
     request<any>('/sync/auto', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        limit_new: body.limit_new ?? 12,
+        limit_new: body.limit_new ?? 0,
         include_live_ulospedia_api: body.include_live_ulospedia_api ?? true,
-        include_user_images: body.include_user_images ?? false,
+        include_user_images: body.include_user_images ?? true,
+        include_non_priority: body.include_non_priority ?? true,
+        background: body.background ?? true,
       }),
     }),
 
