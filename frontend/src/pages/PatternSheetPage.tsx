@@ -1,10 +1,89 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronDown, ChevronUp, Download, ExternalLink, Eye, FilePlus2, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Download, ExternalLink, Eye, FilePlus2, Scroll, Trash2, X } from 'lucide-react';
 import { api } from '../services/api';
 import { EmptyState, ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from '../components/UI';
 import { SearchableSelect } from '../components/SearchableSelect';
+
+const GUIDE_FIELDS = [
+  { key: 'kerapatan_lungsi', label: 'Kerapatan lungsi', unit: 'helai/cm', def: 12 },
+  { key: 'kerapatan_pakan', label: 'Kerapatan pakan', unit: 'baris/cm', def: 10 },
+  { key: 'lebih_ikatan_cm', label: 'Lebih lungsi untuk ikatan', unit: 'cm', def: 30 },
+  { key: 'ujung_cm', label: 'Panjang ujung (sirat/rambu)', unit: 'cm', def: 6 },
+] as const;
+
+function WeaverGuideCard({ designId }: { designId: string }) {
+  const [values, setValues] = useState<Record<string, string>>(
+    Object.fromEntries(GUIDE_FIELDS.map((f) => [f.key, String(f.def)])),
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const download = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const qs = new URLSearchParams(values).toString();
+      const res = await fetch(`/api/weaver-guide/${encodeURIComponent(designId)}/download?${qs}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        const detail = body?.detail;
+        throw new Error(typeof detail === 'string' ? detail : 'Gagal membuat lembar panduan (periksa nilai isian).');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `panduan_penenun_${designId}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="card p-5 space-y-4">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-base font-semibold text-[#263445] flex items-center gap-2">
+            <Scroll className="w-4 h-4 text-[#39877F]" /> Lembar Panduan Kerja Penenun
+          </h2>
+          <p className="text-xs text-[#788596] mt-1">
+            Persiapan, mangani, penanaman lidi per lajur, tenun per baris, urutan menenun, dan catatan budaya untuk {designId}.
+            Kerapatan dan ukuran fisik tidak terbaca dari gambar, jadi isi sesuai alat penenun (nilai bawaan ditandai Asumsi di PDF).
+          </p>
+        </div>
+        <button className="btn-primary shrink-0" onClick={download} disabled={busy || !designId}>
+          <Download className="w-4 h-4" />
+          {busy ? 'Menyusun PDF...' : 'Unduh Lembar Panduan'}
+        </button>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {GUIDE_FIELDS.map((f) => (
+          <label key={f.key} className="text-xs text-[#263445] space-y-1">
+            <span className="block font-medium">{f.label}</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={0}
+                step="0.5"
+                className="input-base w-full"
+                value={values[f.key]}
+                onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+              />
+              <span className="text-[#788596] whitespace-nowrap">{f.unit}</span>
+            </div>
+          </label>
+        ))}
+      </div>
+      {error && <ErrorBanner message={error} />}
+    </div>
+  );
+}
 
 export function PatternSheetPage() {
   const qc = useQueryClient();
@@ -229,6 +308,8 @@ export function PatternSheetPage() {
         )}
       </div>
 
+      {selectedDesignId && <WeaverGuideCard designId={selectedDesignId} />}
+
       {/* Editorial Preview */}
       {profile && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -275,7 +356,7 @@ export function PatternSheetPage() {
                     }
                   >
                     <span className="w-4 h-4 rounded border border-[#D4DCE6] shrink-0" style={{ backgroundColor: c.hex }} />
-                    <span className="font-semibold text-[#263445]">{c.color_name || c.hex}</span>
+                    <span className="font-semibold text-[#263445]">{c.color_name || c.name || c.hex}</span>
                     <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
                     <span className="text-[#546476]">{(c.area_ratio * 100).toFixed(1)}%</span>
                     {c.digital_candidates?.[0] && (

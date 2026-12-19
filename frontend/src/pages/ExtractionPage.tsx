@@ -19,10 +19,7 @@ const PIPELINE_STAGES = [
 export function ExtractionPage() {
   const qc = useQueryClient();
   const [files, setFiles] = useState<File[]>([]);
-  const [designId, setDesignId] = useState('');
   const [ulosType, setUlosType] = useState('Harungguan');
-  const [originFunction, setOriginFunction] = useState('modul_lidi');
-  const [datasetGroup, setDatasetGroup] = useState('A');
 
   const { data: runsData } = useQuery({
     queryKey: ['runs'],
@@ -36,17 +33,12 @@ export function ExtractionPage() {
       if (files.length === 1) {
         const fd = new FormData();
         fd.append('file', files[0]);
-        fd.append('design_id', designId);
         fd.append('ulos_type', ulosType);
-        fd.append('origin_function', originFunction);
-        fd.append('dataset_group', datasetGroup);
         return { mode: 'single', data: await api.extractUpload(fd) };
       } else {
         const fd = new FormData();
         files.forEach((f) => fd.append('files', f));
         fd.append('ulos_type', ulosType);
-        fd.append('origin_function', originFunction);
-        fd.append('dataset_group', datasetGroup);
         return { mode: 'batch', data: await api.extractBatchUpload(fd) };
       }
     },
@@ -107,45 +99,15 @@ export function ExtractionPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className="text-xs font-medium text-[#263445]">ID Desain (opsional untuk batch)</span>
-              <input
-                className="input-base"
-                placeholder="Contoh: HAR-LIDI-001"
-                value={designId}
-                onChange={(e) => setDesignId(e.target.value)}
-                disabled={files.length > 1}
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs font-medium text-[#263445]">Jenis Ulos (Metadata)</span>
-              <select className="input-base" value={ulosType} onChange={(e) => setUlosType(e.target.value)}>
-                <option value="Harungguan">Harungguan</option>
-                <option value="Sadum">Sadum</option>
-                <option value="Puca">Puca</option>
-                <option value="Lainnya">Lainnya</option>
-              </select>
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs font-medium text-[#263445]">Fungsi Asal Modul</span>
-              <select className="input-base" value={originFunction} onChange={(e) => setOriginFunction(e.target.value)}>
-                <option value="modul_lidi">Modul Lidi</option>
-                <option value="modul_pewarnaan">Modul Pewarnaan</option>
-                <option value="ubah_warna_manual">Ubah Warna Manual</option>
-                <option value="editor">Editor</option>
-                <option value="kristik">Kristik</option>
-              </select>
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs font-medium text-[#263445]">Kelompok Dataset</span>
-              <select className="input-base" value={datasetGroup} onChange={(e) => setDatasetGroup(e.target.value)}>
-                <option value="A">Kelompok A (Kalibrasi / Benchmark)</option>
-                <option value="B">Kelompok B (Evaluasi Beku)</option>
-                <option value="unassigned">Belum Ditetapkan</option>
-              </select>
-            </label>
-          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[#263445]">Jenis Ulos</span>
+            <select className="input-base" value={ulosType} onChange={(e) => setUlosType(e.target.value)}>
+              <option value="Harungguan">Harungguan</option>
+              <option value="Sadum">Sadum</option>
+              <option value="Puca">Puca</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </label>
 
           <button
             className="btn-primary w-full"

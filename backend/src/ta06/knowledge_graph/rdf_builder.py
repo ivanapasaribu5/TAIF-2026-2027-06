@@ -156,7 +156,7 @@ def build_visual_feature_graphs(profile: FeatureProfile) -> tuple[Graph, Graph]:
     for p in profile.palette:
         pal_uri = RES[f"palette/{_slug(profile.profile_id)}/c{p.color_index}"]
         vg.add((pal_uri, RDF.type, TA06.PaletteColor))
-        vg.add((pal_uri, RDFS.label, Literal(f"{p.hex} ({p.role})")))
+        vg.add((pal_uri, RDFS.label, Literal(f"{p.name} {p.hex} ({p.role})")))
         vg.add((pal_uri, TA06.hexColor, Literal(p.hex)))
         vg.add((pal_uri, TA06.colorRole, Literal(p.role)))
         vg.add((pal_uri, TA06.areaRatio, Literal(float(p.area_ratio), datatype=XSD.double)))

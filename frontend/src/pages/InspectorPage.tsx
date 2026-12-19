@@ -5,15 +5,26 @@ import { api } from '../services/api';
 import { EmptyState, ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from '../components/UI';
 import { SearchableSelect } from '../components/SearchableSelect';
 
+const ZONE_COLORS: Record<string, string> = {
+  rambu_atas: '#B8A400',
+  rambu_bawah: '#B8A400',
+  ujung_atas: '#2F5BD3',
+  ujung_bawah: '#2F5BD3',
+  pinggir_kiri: '#2E9E4F',
+  pinggir_kanan: '#2E9E4F',
+  badan: '#B23AB2',
+};
+
 export function InspectorPage() {
   const [searchParams] = useSearchParams();
   const [selectedProfileId, setSelectedProfileId] = useState(searchParams.get('profile') || '');
   const [layers, setLayers] = useState({
     original: true,
+    zones: true,
     fabricBbox: true,
     recoveredGrid: true,
-    bands: true,
-    motifs: true,
+    bands: false,
+    motifs: false,
     digitalGrid: false,
   });
   const [selectedItem, setSelectedItem] = useState<{ kind: string; data: any } | null>(null);
@@ -97,6 +108,7 @@ export function InspectorPage() {
               {(
                 [
                   ['original', 'Citra Asli'],
+                  ['zones', 'Pembagian Kain'],
                   ['fabricBbox', 'Batas Kain'],
                   ['recoveredGrid', 'Grid Terpulihkan'],
                   ['bands', 'Lajur Tekstil'],
@@ -219,6 +231,47 @@ export function InspectorPage() {
                   />
                 )}
 
+                {/* Fabric Zones (Pembagian Kain) */}
+                {layers.zones &&
+                  (profile.fabric_zones || []).map((z: any) => {
+                    const color = ZONE_COLORS[z.zone_id] || '#263445';
+                    const [zx, zy, zw, zh] = z.pixel_bbox;
+                    const fs = Math.max(8, Math.min(w, h) * 0.035);
+                    return (
+                      <g
+                        key={z.zone_id}
+                        className="cursor-pointer"
+                        onClick={() => setSelectedItem({ kind: 'Pembagian Kain', data: z })}
+                      >
+                        <rect
+                          x={zx}
+                          y={zy}
+                          width={zw}
+                          height={zh}
+                          fill={color}
+                          fillOpacity={selectedItem?.data?.zone_id === z.zone_id ? 0.35 : 0.15}
+                          stroke={color}
+                          strokeWidth={Math.max(1.5, Math.min(w, h) * 0.004)}
+                        />
+                        <text
+                          x={zx + zw / 2}
+                          y={zy + zh / 2}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                          fontSize={fs}
+                          fontWeight={700}
+                          fill="#fff"
+                          stroke="#000"
+                          strokeWidth={fs * 0.12}
+                          paintOrder="stroke"
+                          transform={zh > zw * 1.5 && zw < fs * 6 ? `rotate(-90 ${zx + zw / 2} ${zy + zh / 2})` : undefined}
+                        >
+                          {z.label}
+                        </text>
+                      </g>
+                    );
+                  })}
+
                 {/* Textile Bands (Lajur) */}
                 {layers.bands &&
                   profile.textile_bands.map((b: any) => (
@@ -259,6 +312,7 @@ export function InspectorPage() {
                   ))}
               </svg>
             </div>
+
           </div>
 
           {/* Right Inspector Panel */}
@@ -280,6 +334,32 @@ export function InspectorPage() {
             </div>
 
             <div className="card p-4 space-y-2 text-xs">
+              <h3 className="font-semibold text-[#263445]">Pembagian Kain</h3>
+              {(profile.fabric_zones || []).length === 0 ? (
+                <p className="text-[#788596]">
+                  Profil ini belum memiliki data pembagian kain. Ekstrak ulang gambar untuk menghasilkannya.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {profile.fabric_zones.map((z: any) => (
+                    <button
+                      key={z.zone_id}
+                      className="w-full flex items-center justify-between gap-2 text-left hover:bg-[#F7F8FA] rounded px-1"
+                      onClick={() => setSelectedItem({ kind: 'Pembagian Kain', data: z })}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: ZONE_COLORS[z.zone_id] }} />
+                        <span className="font-medium text-[#263445]">{z.label}</span>
+                        {z.method === 'default_ratio' && <span className="text-[10px] text-[#788596]">(perkiraan)</span>}
+                      </span>
+                      <span className="font-medium">{(z.area_ratio * 100).toFixed(1)}%</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="card p-4 space-y-2 text-xs">
               <h3 className="font-semibold text-[#263445]">Swatch Palet ({profile.palette.length})</h3>
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {profile.palette.map((c: any) => (
@@ -289,7 +369,8 @@ export function InspectorPage() {
                         className="w-4 h-4 rounded border border-[#E7EBF0] shrink-0"
                         style={{ backgroundColor: c.hex }}
                       />
-                      <span className="font-mono">{c.hex}</span>
+                      <span className="font-medium text-[#263445]">{c.name}</span>
+                      <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
                       <span className="text-[10px] text-[#788596]">({c.role})</span>
                     </div>
                     <span className="font-medium">{(c.area_ratio * 100).toFixed(1)}%</span>
@@ -308,7 +389,7 @@ export function InspectorPage() {
                   </pre>
                 </div>
               ) : (
-                <p className="text-[#788596]">Klik salah satu lajur (hijau teal) atau motif (amber) pada kanvas untuk melihat koordinat dan metriknya.</p>
+                <p className="text-[#788596]">Klik salah satu zona kain, lajur (hijau teal), atau motif (amber) pada kanvas untuk melihat koordinat dan metriknya.</p>
               )}
             </div>
           </div>

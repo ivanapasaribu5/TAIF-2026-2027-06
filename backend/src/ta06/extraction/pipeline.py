@@ -10,6 +10,7 @@ from ta06.adapters.modullidi_adapter import ModulLidiAdapter
 from ta06.config import RuntimePaths, TA06Config, load_config, utc_now_iso
 from ta06.extraction.background import separate_background
 from ta06.extraction.grid_recovery import recover_grid
+from ta06.extraction.zones import segment_fabric_zones
 from ta06.features.color import compute_color_features
 from ta06.features.design_elements import extract_design_elements, save_digital_grid_artifact
 from ta06.features.structural import compute_structural_features
@@ -126,6 +127,7 @@ def run_extraction_pipeline(
             color_res.color_recoverability_status,
             cfg.extraction,
         )
+        fabric_zones = segment_fabric_zones(bg.cropped_rgba, bg.fabric_bbox)
 
         version, prev_profile_id = db.next_profile_version(design_id)
         profile_id = f"fp-{design_id}-v{version}-{uuid.uuid4().hex[:6]}"
@@ -230,6 +232,7 @@ def run_extraction_pipeline(
             },
             "textile_bands": elements.textile_bands,
             "motifs": elements.motifs,
+            "fabric_zones": fabric_zones,
             "palette": color_res.palette,
             "grid_reference": grid_ref,
             "recoverability_status": overall_status,

@@ -42,6 +42,8 @@ from ta06.knowledge_graph.competency_queries import COMPETENCY_QUERIES, list_com
 from ta06.knowledge_graph.oxigraph_store import OxigraphKGStore
 from ta06.pattern_sheet.generator import generate_pattern_sheet_pdf
 from ta06.storage.duckdb_store import DuckDBStore
+from ta06.weaver_guide.analysis import GuideParams
+from ta06.weaver_guide.service import generate_weaver_guide_pdf
 
 
 # --- Request Models ---
@@ -911,6 +913,21 @@ def create_app(
             "design_id": record.get("design_id"),
             "file_deleted": file_deleted,
         }
+
+    @app.get("/api/weaver-guide/{design_id}/download")
+    def download_weaver_guide(
+        design_id: str,
+        kerapatan_lungsi: float = Query(12.0, gt=0, le=100),
+        kerapatan_pakan: float = Query(10.0, gt=0, le=100),
+        lebih_ikatan_cm: float = Query(30.0, ge=0, le=500),
+        ujung_cm: float = Query(6.0, ge=0, le=200),
+    ):
+        params = GuideParams(kerapatan_lungsi, kerapatan_pakan, lebih_ikatan_cm, ujung_cm)
+        try:
+            p = generate_weaver_guide_pdf(design_id, store, rt, params)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        return FileResponse(str(p), filename=p.name, media_type="application/pdf")
 
     # ------------------------------------------------------------------
     # 8. Experiments E1-E6 & Evaluation Reports

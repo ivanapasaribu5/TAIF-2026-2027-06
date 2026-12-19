@@ -5,21 +5,36 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from skimage.color import deltaE_ciede2000, rgb2lab
 
 from ta06.adapters.modullidi_adapter import ThreadPaletteEntry
 from ta06.config import ExtractionParams
-from ta06.features.color_naming import name_from_lab
+from ta06.features.color_naming import name_from_hex, name_from_lab
+from ta06.features.color_names import color_name_id
+
+
+def _hex_to_rgb(hex_str: str) -> tuple[int, int, int]:
+    h = hex_str.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
 
 class PaletteCandidate(BaseModel):
     code: str
     hex: str
     color_name: str = ""
+    name: str = ""
     delta_e00: float
     within_threshold: bool
     note: str = "Kandidat warna digital terdekat (bukan verifikasi warna benang fisik)."
+
+    @model_validator(mode="after")
+    def _fill_name(self) -> "PaletteCandidate":
+        if not self.color_name:
+            self.color_name = name_from_hex(self.hex)
+        if not self.name:
+            self.name = self.color_name or color_name_id(_hex_to_rgb(self.hex))
+        return self
 
 
 class ExtractedColorGroup(BaseModel):
@@ -27,12 +42,21 @@ class ExtractedColorGroup(BaseModel):
     rgb: tuple[int, int, int]
     hex: str
     color_name: str = ""
+    name: str = ""  # indonesian color name, filled from CIELAB/rgb (also for older profiles)
     lab: tuple[float, float, float]
     area_ratio: float
     cell_count: int
     role: str  # "dominant" | "accent" | "secondary"
     delta_e00_to_dominant: float
     digital_candidates: list[PaletteCandidate]
+
+    @model_validator(mode="after")
+    def _fill_name(self) -> "ExtractedColorGroup":
+        if not self.color_name:
+            self.color_name = name_from_lab(self.lab)
+        if not self.name:
+            self.name = self.color_name or color_name_id(self.rgb)
+        return self
 
 
 class ColorFeatureItem(BaseModel):

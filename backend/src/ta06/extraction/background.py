@@ -52,8 +52,6 @@ def separate_background(rgba: np.ndarray, params: ExtractionParams) -> Backgroun
                 y1 = min(h, ((y1 + cs - 1) // cs) * cs)
         else:
             x0, y0, x1, y1 = 0, 0, w, h
-        cropped = rgba[y0:y1, x0:x1]
-        fg_crop = fg_full[y0:y1, x0:x1]
     else:
         # Opaque image (e.g., Modul Pewarnaan, JPEG variation, grayscale motif)
         lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
@@ -64,8 +62,8 @@ def separate_background(rgba: np.ndarray, params: ExtractionParams) -> Backgroun
         if white_border_ratio > 0.5:
             bg_mode = "white_background"
             bg_rgb = (255, 255, 255)
-            non_white = lum < params.white_bg_luminance_threshold
-            ys, xs = np.where(non_white)
+            fg_full = lum < params.white_bg_luminance_threshold
+            ys, xs = np.where(fg_full)
             if len(xs) > 0 and len(ys) > 0:
                 x0, x1 = int(xs.min()), int(xs.max()) + 1
                 y0, y1 = int(ys.min()), int(ys.max()) + 1
@@ -77,8 +75,6 @@ def separate_background(rgba: np.ndarray, params: ExtractionParams) -> Backgroun
                     y1 = min(h, ((y1 + cs - 1) // cs) * cs)
             else:
                 x0, y0, x1, y1 = 0, 0, w, h
-            cropped = rgba[y0:y1, x0:x1]
-            fg_crop = non_white[y0:y1, x0:x1]
         else:
             # Full-bleed colored fabric (e.g., Modul Pewarnaan): dominant border color is base fabric
             bg_mode = "border_color"
@@ -92,8 +88,12 @@ def separate_background(rgba: np.ndarray, params: ExtractionParams) -> Backgroun
                 # Uniform image fallback: treat all pixels as foreground
                 fg_full = np.ones((h, w), dtype=bool)
             x0, y0, x1, y1 = 0, 0, w, h
-            cropped = rgba
-            fg_crop = fg_full
+
+    # grid covers the whole input image when cropping is disabled
+    if not params.crop_to_foreground:
+        x0, y0, x1, y1 = 0, 0, w, h
+    cropped = rgba[y0:y1, x0:x1]
+    fg_crop = fg_full[y0:y1, x0:x1]
 
     ch, cw = cropped.shape[:2]
     if ch > cw * 1.05:

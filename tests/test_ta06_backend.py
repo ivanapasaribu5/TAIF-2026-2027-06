@@ -207,6 +207,49 @@ def test_fastapi_endpoints_end_to_end(tmp_path: Path):
     assert rs.status_code == 200
     assert rs.json()["palette_reference_count"] == 35
 
+    # Weaver work guide PDF with weaver-supplied densities
+    rw = client.get("/api/weaver-guide/API-001/download", params={"kerapatan_lungsi": 8, "kerapatan_pakan": 8})
+    assert rw.status_code == 200
+    assert rw.headers["content-type"] == "application/pdf"
+    assert rw.content[:4] == b"%PDF"
+    assert client.get("/api/weaver-guide/TIDAK-ADA/download").status_code == 400
+    assert client.get("/api/weaver-guide/API-001/download", params={"kerapatan_lungsi": 0}).status_code == 422
+
+
+def test_weaver_guide_lidi_notation():
+    from ta06.weaver_guide.analysis import lidi_notation
+
+    assert lidi_notation("1100" * 4) == "(2 tinggal 2) ×4"
+    assert lidi_notation("0011100") == "tinggal 2, 3 tinggal 2"
+    assert lidi_notation("00000" + "110100000" * 8 + "11000") == "tinggal 5, (2 tinggal 1, 1 tinggal 5) ×8, 2 tinggal 3"
+
+
+def test_weaver_guide_splits_motif_columns_into_jalur():
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from ta06.weaver_guide.analysis import _lajur_type, _match_type
+
+    profile = SimpleNamespace(grid_reference=SimpleNamespace(recoverability_status="exact"))
+    rows, cols = 90, 30
+    block = np.zeros((rows, cols), dtype=bool)
+    block[np.arange(rows) % 7 == 0, 2:5] = True  # jalur 1 repeats every 7 rows
+    block[np.arange(rows) % 13 < 2, 20:24] = True  # jalur 2 repeats every 13 rows
+    grid = block.astype(int)
+
+    lt = _lajur_type("A", grid, block, profile)
+    assert lt.mode == "jalur"
+    assert [(u.col_start, u.col_end, u.unit_rows) for u in lt.units] == [(2, 5, 7), (20, 24, 13)]
+
+    # a non-repeating figure and its upside-down copy are one lajur type, woven in reverse
+    fig = np.zeros((12, 20), dtype=bool)
+    for r in range(12):
+        fig[r, 3:3 + r + 1] = True
+    top = _lajur_type("B", fig.astype(int), fig, profile)
+    bottom = _lajur_type("?", fig[::-1].astype(int), fig[::-1], profile)
+    assert _match_type(bottom, {"B": top}, 0.0) == ("B", True)
+
 
 def test_incremental_auto_sync_sha256(tmp_path: Path):
     rt = _make_runtime_paths(tmp_path)
