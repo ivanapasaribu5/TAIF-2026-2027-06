@@ -256,6 +256,9 @@ class _PersistentConnProxy:
     def execute(self, *args: Any, **kwargs: Any):
         return self._con.execute(*args, **kwargs)
 
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._con, name)
+
     def close(self) -> None:
         # Kept open persistently by DuckDBStore; use DuckDBStore.close() on shutdown.
         pass
