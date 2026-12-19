@@ -55,28 +55,28 @@ export function SystemPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Configuration & System"
-        description="Status DuckDB, Oxigraph, integrasi repository ModulLidi & Ulospedia, konfigurasi berversi, dan log sistem."
+        title="Konfigurasi & Sistem"
+        description="Status DuckDB, Oxigraph, integrasi repositori ModulLidi & Ulospedia, konfigurasi berversi, dan catatan sistem."
       />
 
       {/* System Status Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
         <div className="card p-4 space-y-1">
-          <div className="text-[#788596]">Pipeline & Config</div>
+          <div className="text-[#788596]">Alur Ekstraksi &amp; Konfigurasi</div>
           <div className="text-sm font-semibold text-[#263445]">
-            v{data.pipeline_version} / cfg v{data.config.config_version}
+            v{data.pipeline_version} / konfigurasi v{data.config.config_version}
           </div>
           <div className="font-mono text-[11px] text-[#788596]">Hash: {data.config_hash}</div>
         </div>
         <div className="card p-4 space-y-1">
-          <div className="text-[#788596]">DuckDB & Oxigraph</div>
+          <div className="text-[#788596]">DuckDB &amp; Oxigraph</div>
           <div className="flex items-center gap-2 mt-1">
             <StatusBadge status={data.database.exists ? 'healthy' : 'belum_diperiksa'} />
-            <span className="font-semibold">{data.oxigraph.total_quads} quads</span>
+            <span className="font-semibold">{data.oxigraph.total_quads} tripel</span>
           </div>
         </div>
         <div className="card p-4 space-y-1">
-          <div className="text-[#788596]">Repository ModulLidi</div>
+          <div className="text-[#788596]">Repositori ModulLidi</div>
           <div className="flex items-center gap-2 mt-1">
             <StatusBadge status={data.repositories.modullidi.available ? 'valid' : 'invalid'} />
             <span>{data.palette_reference_count} warna (C001–C035)</span>
@@ -84,15 +84,15 @@ export function SystemPage() {
           <div className="text-[11px] text-[#788596]">
             {data.repositories.modullidi.motif_assets_count} motif •{' '}
             {data.repositories.modullidi.colored_outputs_count ?? 0} pewarnaan •{' '}
-            {data.repositories.modullidi.user_images_count ?? 0} user •{' '}
-            {data.repositories.modullidi.row_slices_count ?? 0} slices
+            {data.repositories.modullidi.user_images_count ?? 0} pengguna •{' '}
+            {data.repositories.modullidi.row_slices_count ?? 0} irisan baris
           </div>
         </div>
         <div className="card p-4 space-y-1">
-          <div className="text-[#788596]">Repository Ulospedia & Auto-Sync</div>
+          <div className="text-[#788596]">Repositori Ulospedia &amp; Sinkronisasi</div>
           <div className="flex items-center gap-2 mt-1">
             <StatusBadge status={data.repositories.ulospedia.available ? 'valid' : 'invalid'} />
-            <span className="capitalize">Sync: {data.auto_sync?.state || 'idle'}</span>
+            <span className="capitalize">Sinkron: {data.auto_sync?.state || 'siaga'}</span>
           </div>
           <div className="text-[11px] text-[#788596]">
             Siklus selesai: {data.auto_sync?.runs_completed ?? 0} • Interval {data.auto_sync?.auto_poll_interval_seconds ?? 120}s
@@ -121,12 +121,13 @@ export function SystemPage() {
               {(data.modullidi_metadata.palette || []).map((c: any) => (
                 <div
                   key={c.code}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-[#E7EBF0] bg-[#FAFBFD]"
-                  title={`${c.code} • HEX ${c.hex} • HSV(${c.hsv?.join(',')})`}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#E7EBF0] bg-[#FAFBFD]"
+                  title={`${c.code} • ${c.color_name || '-'} • HEX ${c.hex} • HSV(${c.hsv?.join(',')})`}
                 >
-                  <span className="w-3.5 h-3.5 rounded-sm border border-[#D4DCE6]" style={{ backgroundColor: c.hex }} />
+                  <span className="w-3.5 h-3.5 rounded-sm border border-[#D4DCE6] shrink-0" style={{ backgroundColor: c.hex }} />
                   <span className="font-mono font-semibold text-[#233B59]">{c.code}</span>
                   <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
+                  {c.color_name && <span className="text-[11px] text-[#263445] font-medium">— {c.color_name}</span>}
                 </div>
               ))}
             </div>

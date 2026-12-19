@@ -22,7 +22,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../services/api';
-import { EmptyState, ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from '../components/UI';
+import { EmptyState, ErrorBanner, LoadingSpinner, PageHeader, RecoverabilityStatusGuide, StatusBadge } from '../components/UI';
 
 const CHART_COLORS = ['#233B59', '#39877F', '#7198BB', '#C18B43', '#39866D'];
 
@@ -71,14 +71,15 @@ export function DashboardPage() {
   const mlMeta = data.modullidi_metadata;
   const mlInv = mlMeta?.inventory;
   const mlChars: any[] = mlMeta?.characteristics || [];
+  const lidiSummary: any[] = data.lidi_summary || [];
 
   const kpiCards = [
     { label: 'Total Desain Terdaftar', value: kpis.total_designs, icon: Database },
     { label: 'Gambar Berhasil Diproses', value: kpis.processed_images, icon: CheckCircle2 },
-    { label: 'Feature Profile', value: kpis.total_profiles, icon: Layers },
-    { label: 'Fitur Exact', value: kpis.exact_features, accent: 'text-[#39866D]' },
-    { label: 'Fitur Approximate', value: kpis.approximate_features, accent: 'text-[#C18B43]' },
-    { label: 'Fitur Not Recoverable', value: kpis.not_recoverable_features, accent: 'text-[#C45E5E]' },
+    { label: 'Profil Fitur', value: kpis.total_profiles, icon: Layers },
+    { label: 'Fitur exact', value: kpis.exact_features, accent: 'text-[#39866D]' },
+    { label: 'Fitur approximate', value: kpis.approximate_features, accent: 'text-[#C18B43]' },
+    { label: 'Fitur not_recoverable', value: kpis.not_recoverable_features, accent: 'text-[#C45E5E]' },
     { label: 'Klaim Budaya', value: kpis.total_claims, icon: BookOpen },
     { label: 'Graf SHACL Valid', value: kpis.valid_graphs, icon: Network },
     { label: 'Draf Lembar Pola PDF', value: kpis.total_pattern_sheets, icon: FileText },
@@ -87,7 +88,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard Overview"
+        title="Ringkasan Dasbor"
         description="Kondisi aktual penelitian TA06 dengan sinkronisasi otomatis ModulLidi & Ulospedia ke DuckDB dan Oxigraph."
         actions={
           <>
@@ -223,10 +224,13 @@ export function DashboardPage() {
           </div>
         ))}
         <div className="card p-4">
-          <div className="text-xs text-[#788596] font-medium">Total Quad Oxigraph</div>
+          <div className="text-xs text-[#788596] font-medium">Total Tripel Oxigraph</div>
           <div className="text-2xl font-semibold mt-1.5 text-[#39877F]">{kgStats.total_quads}</div>
         </div>
       </div>
+
+      {/* Panduan Status Kualitas Gambar */}
+      <RecoverabilityStatusGuide />
 
       {/* Empty state guidance if DB has 0 designs */}
       {kpis.total_designs === 0 && (
@@ -284,7 +288,7 @@ export function DashboardPage() {
           </div>
 
           <div className="card p-5">
-            <h3 className="text-sm font-semibold text-[#263445] mb-3">Recoverability Status</h3>
+            <h3 className="text-sm font-semibold text-[#263445] mb-3">Status Keterpulihan Grid</h3>
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dist.recoverability || []}>
@@ -296,6 +300,46 @@ export function DashboardPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Distribusi Jumlah Lidi (Baris Grid) per Jenis Ulos */}
+      {lidiSummary.length > 0 && (
+        <div className="card p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[#263445]">
+              Distribusi Jumlah Lidi (Baris Grid) per Jenis Ulos
+            </h3>
+            <span className="text-[11px] text-[#788596]">
+              Sumber: Grid digital aktual pada Feature Profile terbaru (DuckDB)
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#E7EBF0] text-[#788596]">
+                <tr>
+                  <th className="py-2 pr-4 font-medium">Jenis Ulos</th>
+                  <th className="py-2 pr-4 font-medium">Jumlah Desain</th>
+                  <th className="py-2 pr-4 font-medium">Rata-rata Lidi (Baris)</th>
+                  <th className="py-2 pr-4 font-medium">Rentang Lidi (Min – Maks)</th>
+                  <th className="py-2 font-medium">Rata-rata Lebar Grid (Kolom)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E7EBF0]">
+                {lidiSummary.map((row: any) => (
+                  <tr key={row.ulos_type}>
+                    <td className="py-2.5 pr-4 font-semibold text-[#233B59]">{row.ulos_type}</td>
+                    <td className="py-2.5 pr-4">{row.count}</td>
+                    <td className="py-2.5 pr-4 font-mono font-semibold text-[#263445]">{row.avg_lidi} baris</td>
+                    <td className="py-2.5 pr-4 font-mono text-[#546476]">
+                      {row.min_lidi} – {row.max_lidi} baris
+                    </td>
+                    <td className="py-2.5 font-mono text-[#546476]">{row.avg_cols} kolom</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

@@ -10,11 +10,13 @@ from skimage.color import deltaE_ciede2000, rgb2lab
 
 from ta06.adapters.modullidi_adapter import ThreadPaletteEntry
 from ta06.config import ExtractionParams
+from ta06.features.color_naming import name_from_lab
 
 
 class PaletteCandidate(BaseModel):
     code: str
     hex: str
+    color_name: str = ""
     delta_e00: float
     within_threshold: bool
     note: str = "Kandidat warna digital terdekat (bukan verifikasi warna benang fisik)."
@@ -24,6 +26,7 @@ class ExtractedColorGroup(BaseModel):
     color_index: int
     rgb: tuple[int, int, int]
     hex: str
+    color_name: str = ""
     lab: tuple[float, float, float]
     area_ratio: float
     cell_count: int
@@ -227,6 +230,7 @@ def compute_color_features(
                     PaletteCandidate(
                         code=entry.code,
                         hex=entry.hex,
+                        color_name=entry.color_name or name_from_lab(entry.lab),
                         delta_e00=round(de_val, 4),
                         within_threshold=bool(de_val <= params.palette_candidate_delta_e00),
                     )
@@ -236,6 +240,7 @@ def compute_color_features(
             color_index=idx,
             rgb=rgb_t,
             hex=hex_str,
+            color_name=name_from_lab(lab_t),
             lab=lab_t,
             area_ratio=round(area_ratio, 6),
             cell_count=int(merged_counts[idx]),

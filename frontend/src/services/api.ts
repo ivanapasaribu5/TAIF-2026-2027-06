@@ -159,6 +159,8 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),
+  deletePatternSheet: (sheetId: string) =>
+    request<any>(`/pattern-sheets/${encodeURIComponent(sheetId)}`, { method: 'DELETE' }),
 
   listExperiments: () => request<any>('/experiments'),
   runExperiment: (code: string) => request<any>(`/experiments/${encodeURIComponent(code)}/run`, { method: 'POST' }),

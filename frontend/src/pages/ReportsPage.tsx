@@ -20,11 +20,11 @@ export function ReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Evaluation & Reports"
-        description="Ringkasan statistik aktual (Mean, Median, IQR, 95% Bootstrap CI 1.000×), korelasi Spearman, dan keterbatasan eksperimen."
+        title="Evaluasi & Laporan"
+        description="Ringkasan statistik aktual (Rata-rata, Median, IQR, Interval Kepercayaan 95% Bootstrap 1.000×), korelasi Spearman, dan keterbatasan eksperimen."
         actions={
           <a href="/api/reports/evaluation/export" className="btn-primary">
-            <Download className="w-4 h-4" /> Export Laporan JSON
+            <Download className="w-4 h-4" /> Ekspor Laporan JSON
           </a>
         }
       />
@@ -53,7 +53,7 @@ export function ReportsPage() {
               <tr>
                 <th className="py-2.5 px-3">Fitur</th>
                 <th className="py-2.5 px-3">n</th>
-                <th className="py-2.5 px-3">Mean</th>
+                <th className="py-2.5 px-3">Rata-rata</th>
                 <th className="py-2.5 px-3">Median</th>
                 <th className="py-2.5 px-3">IQR</th>
                 <th className="py-2.5 px-3">CI 95% (Bootstrap)</th>

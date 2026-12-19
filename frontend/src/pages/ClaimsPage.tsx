@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookPlus, DownloadCloud, History } from 'lucide-react';
+import { BookPlus, DownloadCloud, History, Search } from 'lucide-react';
 import { api } from '../services/api';
 import { EmptyState, ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from '../components/UI';
 
 export function ClaimsPage() {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('all');
+  const [ulosFilter, setUlosFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [transitionId, setTransitionId] = useState<string | null>(null);
   const [trForm, setTrForm] = useState({ new_status: 'Bersumber', reviewer: '', evidence_note: '' });
@@ -25,8 +27,8 @@ export function ClaimsPage() {
   });
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['claims', statusFilter],
-    queryFn: () => api.listClaims('all', statusFilter),
+    queryKey: ['claims', ulosFilter, statusFilter],
+    queryFn: () => api.listClaims(ulosFilter, statusFilter),
   });
 
   const importRepo = useMutation({
@@ -58,18 +60,30 @@ export function ClaimsPage() {
     },
   });
 
-  const items: any[] = data?.items || [];
+  const rawItems: any[] = data?.items || [];
+  const items = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return rawItems;
+    return rawItems.filter(
+      (c) =>
+        String(c.statement || '').toLowerCase().includes(q) ||
+        String(c.ulos_type || '').toLowerCase().includes(q) ||
+        String(c.category || '').toLowerCase().includes(q) ||
+        String(c.source_title || '').toLowerCase().includes(q) ||
+        String(c.quote || '').toLowerCase().includes(q)
+    );
+  }, [rawItems, searchQuery]);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Cultural Claims Corpus"
+        title="Korpus Klaim Budaya"
         description="Korpus klaim budaya berbasis sumber dan audit pemeriksaan (Tercatat → Bersumber → Terkonfirmasi). Tanpa verifikasi otomatis."
         actions={
           <>
             <button className="btn-teal" onClick={() => importRepo.mutate()} disabled={importRepo.isPending}>
               <DownloadCloud className="w-4 h-4" />
-              {importRepo.isPending ? 'Mengimpor...' : 'Impor dari Ulospedia Repo'}
+              {importRepo.isPending ? 'Mengimpor...' : 'Impor dari Repositori Ulospedia'}
             </button>
             <button className="btn-primary" onClick={() => setShowAdd(!showAdd)}>
               <BookPlus className="w-4 h-4" /> Tambah Klaim Bersumber
@@ -121,19 +135,49 @@ export function ClaimsPage() {
         </div>
       )}
 
-      {/* Filter bar */}
-      <div className="flex items-center gap-2 text-xs">
-        {['all', 'Tercatat', 'Bersumber', 'Terkonfirmasi'].map((s) => (
-          <button
-            key={s}
-            onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-lg border font-medium ${
-              statusFilter === s ? 'bg-[#233B59] text-white border-[#233B59]' : 'bg-white text-[#263445] border-[#E7EBF0]'
-            }`}
+      {/* Filter & Search bar */}
+      <div className="card p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          {['all', 'Tercatat', 'Bersumber', 'Terkonfirmasi'].map((s) => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1.5 rounded-lg border font-medium transition-colors ${
+                statusFilter === s
+                  ? 'bg-[#233B59] text-white border-[#233B59]'
+                  : 'bg-white text-[#263445] border-[#E7EBF0] hover:bg-[#F7F8FA]'
+              }`}
+            >
+              {s === 'all' ? 'Semua Status' : s}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter jenis ulos"
+            className="input-base h-9 py-1 px-2.5 text-xs w-44"
+            value={ulosFilter}
+            onChange={(e) => setUlosFilter(e.target.value)}
           >
-            {s === 'all' ? 'Semua Status' : s}
-          </button>
-        ))}
+            <option value="all">Semua Jenis Ulos</option>
+            <option value="Harungguan">Harungguan</option>
+            <option value="Sadum">Sadum</option>
+            <option value="Puca">Puca</option>
+            <option value="Umum (Ulos Batak)">Umum (Ulos Batak)</option>
+          </select>
+
+          <div className="search-box h-9 w-60 px-2.5">
+            <Search className="w-3.5 h-3.5 text-[#788596] shrink-0" />
+            <input
+              type="text"
+              className="text-xs"
+              placeholder="Cari pernyataan, sumber, kategori..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </div>
       </div>
 
       {isLoading ? (
@@ -195,7 +239,7 @@ export function ClaimsPage() {
               {c.history?.length > 0 && (
                 <div className="pt-2 border-t border-[#E7EBF0] space-y-1">
                   <div className="text-[11px] font-medium text-[#788596] flex items-center gap-1">
-                    <History className="w-3 h-3" /> Audit Trail ({c.history.length})
+                    <History className="w-3 h-3" /> Riwayat Audit ({c.history.length})
                   </div>
                   {c.history.slice(0, 3).map((h: any) => (
                     <div key={h.history_id} className="text-[11px] text-[#788596]">

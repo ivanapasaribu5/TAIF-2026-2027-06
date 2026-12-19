@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import colorsys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ from pydantic import BaseModel
 from skimage.color import rgb2lab
 
 from ta06.config import DEFAULT_MODULLIDI_DIR
+from ta06.features.color_naming import name_from_lab
 
 
 class ThreadPaletteEntry(BaseModel):
@@ -24,6 +26,7 @@ class ThreadPaletteEntry(BaseModel):
     rgb: tuple[int, int, int]
     hex: str
     lab: tuple[float, float, float]
+    color_name: str = ""
     source_file: str
 
 
@@ -64,6 +67,8 @@ class ModulLidiAdapter:
     def __init__(self, repo_dir: Path | None = None) -> None:
         self.repo_dir = Path(repo_dir or DEFAULT_MODULLIDI_DIR)
         self._palette_cache: list[ThreadPaletteEntry] | None = None
+        self._characteristics_cache: list[UlosCharacteristicRecord] | None = None
+        self._full_meta_cache: tuple[float, dict[str, Any]] | None = None
 
     def is_available(self) -> bool:
         return self.repo_dir.exists() and (self.repo_dir / "Website").exists()
@@ -129,6 +134,7 @@ class ModulLidiAdapter:
                     rgb=rgb,
                     hex=hex_str,
                     lab=lab,
+                    color_name=name_from_lab(lab),
                     source_file=str(seed_path),
                 )
             )
@@ -137,6 +143,8 @@ class ModulLidiAdapter:
 
     def load_characteristics(self) -> list[UlosCharacteristicRecord]:
         """Parse UlosCharacteristic records from ModulLidi seed_characteristics.py via AST."""
+        if self._characteristics_cache is not None:
+            return self._characteristics_cache
         seed_path = self.repo_dir / "Website" / "management" / "commands" / "seed_characteristics.py"
         if not seed_path.exists():
             return []
@@ -151,7 +159,7 @@ class ModulLidiAdapter:
                         if isinstance(val, list):
                             raw_items = val
 
-        return [
+        self._characteristics_cache = [
             UlosCharacteristicRecord(
                 name=item["NAME"],
                 garis=item["garis"],
@@ -163,6 +171,7 @@ class ModulLidiAdapter:
             )
             for item in raw_items
         ]
+        return self._characteristics_cache
 
     def list_motif_assets(self, priority_only: bool = False) -> list[ModulLidiMotifAsset]:
         """List available motif images in ModulLidi/static/img/motifs."""
@@ -367,8 +376,14 @@ class ModulLidiAdapter:
                 except Exception:
                     pass
 
-    def full_metadata(self, include_mysql: bool = False) -> dict[str, Any]:
+    def full_metadata(self, include_mysql: bool = False, cache_ttl_seconds: float = 60.0) -> dict[str, Any]:
         """Return complete ModulLidi metadata: characteristics, 35-color palette, inventory, and optional MySQL records."""
+        now = time.monotonic()
+        if not include_mysql and self._full_meta_cache is not None:
+            cached_at, cached_val = self._full_meta_cache
+            if (now - cached_at) < cache_ttl_seconds:
+                return cached_val
+
         chars = self.load_characteristics()
         palette = self.load_palette()
         priority_motifs = self.list_motif_assets(priority_only=True)
@@ -399,7 +414,10 @@ class ModulLidiAdapter:
                 "total_extractable": len(colored) + len(all_motifs) + len(user_imgs),
             },
         }
-        if include_mysql:
+        if not include_mysql:
+            self._full_meta_cache = (now, res)
+        else:
+            res = dict(res)
             res["mysql_metadata"] = self.load_mysql_metadata()
         return res
 
