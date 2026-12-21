@@ -156,7 +156,7 @@ def build_visual_feature_graphs(profile: FeatureProfile) -> tuple[Graph, Graph]:
     for p in profile.palette:
         pal_uri = RES[f"palette/{_slug(profile.profile_id)}/c{p.color_index}"]
         vg.add((pal_uri, RDF.type, TA06.PaletteColor))
-        vg.add((pal_uri, RDFS.label, Literal(f"{p.name} {p.hex} ({p.role})")))
+        vg.add((pal_uri, RDFS.label, Literal(f"{p.color_name or p.name} {p.hex} ({p.role})")))
         vg.add((pal_uri, TA06.hexColor, Literal(p.hex)))
         vg.add((pal_uri, TA06.colorRole, Literal(p.role)))
         vg.add((pal_uri, TA06.areaRatio, Literal(float(p.area_ratio), datatype=XSD.double)))
@@ -165,7 +165,7 @@ def build_visual_feature_graphs(profile: FeatureProfile) -> tuple[Graph, Graph]:
         for rank, cand in enumerate(p.digital_candidates, start=1):
             cand_uri = RES[f"palette-cand/{_slug(profile.profile_id)}/c{p.color_index}/{rank}"]
             vg.add((cand_uri, RDF.type, TA06.PaletteCandidate))
-            vg.add((cand_uri, RDFS.label, Literal(f"{cand.code} (ΔE00={cand.delta_e00})")))
+            vg.add((cand_uri, RDFS.label, Literal(f"{cand.code} {cand.color_name} {cand.hex} (ΔE00={cand.delta_e00})")))
             vg.add((cand_uri, TA06.candidateCode, Literal(cand.code)))
             vg.add((cand_uri, TA06.candidateHex, Literal(cand.hex)))
             vg.add((cand_uri, TA06.deltaE00, Literal(float(cand.delta_e00), datatype=XSD.double)))

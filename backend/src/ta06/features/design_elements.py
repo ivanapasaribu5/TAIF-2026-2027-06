@@ -157,6 +157,7 @@ def extract_motif_components(
 
     prototypes: list[tuple[str, np.ndarray]] = []
     motifs: list[MotifComponent] = []
+    proto_stack = np.zeros((64, 256), dtype=bool)
 
     for lbl in range(1, num_labels):
         x = int(stats[lbl, cv2.CC_STAT_LEFT])
@@ -166,14 +167,19 @@ def extract_motif_components(
         area = int(stats[lbl, cv2.CC_STAT_AREA])
         patch = labels[y : y + h, x : x + w] == lbl
 
-        # Match against existing motif prototypes
+        # Match against existing motif prototypes (vectorized _patch_similarity over all prototypes)
         best_gid = None
         best_sim = 0.0
-        for gid, proto in prototypes:
-            sim = _patch_similarity(patch, proto)
-            if sim > best_sim:
-                best_sim = sim
-                best_gid = gid
+        if prototypes:
+            rp = (cv2.resize(patch.astype(np.uint8), (16, 16), interpolation=cv2.INTER_NEAREST) > 0).ravel()
+            stack = proto_stack[: len(prototypes)]
+            union = np.sum(stack | rp, axis=1)
+            inter = np.sum(stack & rp, axis=1)
+            sims = np.where(union == 0, 1.0, inter / np.maximum(union, 1))
+            k = int(np.argmax(sims))
+            if sims[k] > 0.0:
+                best_sim = float(sims[k])
+                best_gid = prototypes[k][0]
 
         if best_gid is not None and best_sim >= params.motif_similarity_threshold:
             group_id = best_gid
@@ -181,6 +187,11 @@ def extract_motif_components(
         else:
             group_id = f"MGRP-{len(prototypes) + 1:02d}"
             prototypes.append((group_id, patch))
+            if len(prototypes) > len(proto_stack):
+                proto_stack = np.concatenate([proto_stack, np.zeros_like(proto_stack)])
+            proto_stack[len(prototypes) - 1] = (
+                cv2.resize(patch.astype(np.uint8), (16, 16), interpolation=cv2.INTER_NEAREST) > 0
+            ).ravel()
             sim_val = 1.0
 
         # Assign to band containing vertical midpoint

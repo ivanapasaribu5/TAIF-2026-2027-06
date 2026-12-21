@@ -10,6 +10,7 @@ from skimage.color import deltaE_ciede2000, rgb2lab
 
 from ta06.adapters.modullidi_adapter import ThreadPaletteEntry
 from ta06.config import ExtractionParams
+from ta06.features.color_naming import name_from_hex, name_from_lab
 from ta06.features.color_names import color_name_id
 
 
@@ -21,6 +22,7 @@ def _hex_to_rgb(hex_str: str) -> tuple[int, int, int]:
 class PaletteCandidate(BaseModel):
     code: str
     hex: str
+    color_name: str = ""
     name: str = ""
     delta_e00: float
     within_threshold: bool
@@ -28,8 +30,10 @@ class PaletteCandidate(BaseModel):
 
     @model_validator(mode="after")
     def _fill_name(self) -> "PaletteCandidate":
+        if not self.color_name:
+            self.color_name = name_from_hex(self.hex)
         if not self.name:
-            self.name = color_name_id(_hex_to_rgb(self.hex))
+            self.name = self.color_name or color_name_id(_hex_to_rgb(self.hex))
         return self
 
 
@@ -37,7 +41,8 @@ class ExtractedColorGroup(BaseModel):
     color_index: int
     rgb: tuple[int, int, int]
     hex: str
-    name: str = ""  # indonesian color name, filled from rgb (also for older profiles)
+    color_name: str = ""
+    name: str = ""  # indonesian color name, filled from CIELAB/rgb (also for older profiles)
     lab: tuple[float, float, float]
     area_ratio: float
     cell_count: int
@@ -47,8 +52,10 @@ class ExtractedColorGroup(BaseModel):
 
     @model_validator(mode="after")
     def _fill_name(self) -> "ExtractedColorGroup":
+        if not self.color_name:
+            self.color_name = name_from_lab(self.lab)
         if not self.name:
-            self.name = color_name_id(self.rgb)
+            self.name = self.color_name or color_name_id(self.rgb)
         return self
 
 
@@ -247,6 +254,7 @@ def compute_color_features(
                     PaletteCandidate(
                         code=entry.code,
                         hex=entry.hex,
+                        color_name=entry.color_name or name_from_lab(entry.lab),
                         delta_e00=round(de_val, 4),
                         within_threshold=bool(de_val <= params.palette_candidate_delta_e00),
                     )
@@ -256,6 +264,7 @@ def compute_color_features(
             color_index=idx,
             rgb=rgb_t,
             hex=hex_str,
+            color_name=name_from_lab(lab_t),
             lab=lab_t,
             area_ratio=round(area_ratio, 6),
             cell_count=int(merged_counts[idx]),

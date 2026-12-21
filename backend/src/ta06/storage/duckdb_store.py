@@ -247,6 +247,23 @@ CREATE TABLE IF NOT EXISTS pattern_sheet_versions (
 """
 
 
+class _PersistentConnProxy:
+    """Thin proxy around a persistent DuckDB connection whose close() is a no-op."""
+
+    def __init__(self, con: duckdb.DuckDBPyConnection) -> None:
+        self._con = con
+
+    def execute(self, *args: Any, **kwargs: Any):
+        return self._con.execute(*args, **kwargs)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._con, name)
+
+    def close(self) -> None:
+        # Kept open persistently by DuckDBStore; use DuckDBStore.close() on shutdown.
+        pass
+
+
 class DuckDBStore:
     """Thread-safe DuckDB repository for all TA06 research artifacts."""
 
@@ -256,10 +273,21 @@ class DuckDBStore:
         self.db_path = Path(db_path or paths.duckdb_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
+        self._con: duckdb.DuckDBPyConnection | None = duckdb.connect(str(self.db_path))
         self._init_schema()
 
-    def _connect(self) -> duckdb.DuckDBPyConnection:
-        return duckdb.connect(str(self.db_path))
+    def _connect(self) -> _PersistentConnProxy:
+        if self._con is None:
+            self._con = duckdb.connect(str(self.db_path))
+        return _PersistentConnProxy(self._con)
+
+    def close(self) -> None:
+        with self._lock:
+            if self._con is not None:
+                try:
+                    self._con.close()
+                finally:
+                    self._con = None
 
     def _init_schema(self) -> None:
         with self._lock:
@@ -674,6 +702,27 @@ class DuckDBStore:
             return None
         return FeatureProfile.model_validate_json(rows[0]["profile_json"])
 
+    def get_latest_profiles_raw_map(self) -> dict[str, dict[str, Any]]:
+        """Batch-load all latest FeatureProfile JSON payloads in ONE SQL query (no Pydantic overhead)."""
+        rows = self._fetchall_dicts(
+            """
+            SELECT fp.profile_id, fp.profile_json
+            FROM feature_profiles fp
+            INNER JOIN (
+                SELECT design_id, MAX(version) AS max_ver
+                FROM feature_profiles
+                GROUP BY design_id
+            ) latest ON fp.design_id = latest.design_id AND fp.version = latest.max_ver
+            """
+        )
+        out: dict[str, dict[str, Any]] = {}
+        for r in rows:
+            try:
+                out[r["profile_id"]] = json.loads(r["profile_json"])
+            except Exception:
+                continue
+        return out
+
     def list_feature_profiles(self, design_id: str | None = None, limit: int = 200) -> list[dict[str, Any]]:
         if design_id:
             return self._fetchall_dicts(
@@ -942,6 +991,18 @@ class DuckDBStore:
             r["traceability"] = json.loads(r.pop("traceability_json") or "{}")
         return rows
 
+    def delete_pattern_sheet(self, sheet_id: str) -> dict[str, Any] | None:
+        """Delete a pattern sheet record from DuckDB and return its metadata (including pdf_path)."""
+        rows = self._fetchall_dicts(
+            "SELECT sheet_id, design_id, version, pdf_path FROM pattern_sheet_versions WHERE sheet_id = ?",
+            [sheet_id],
+        )
+        if not rows:
+            return None
+        record = rows[0]
+        self._execute("DELETE FROM pattern_sheet_versions WHERE sheet_id = ?", [sheet_id])
+        return record
+
     # --- Evaluation Results (E1-E6) ---
     def save_evaluation_result(
         self,
@@ -1031,6 +1092,43 @@ class DuckDBStore:
                     {"name": r[0], "count": r[1]}
                     for r in con.execute("SELECT recoverability_status, COUNT(*) FROM feature_profiles GROUP BY recoverability_status").fetchall()
                 ]
+                # Lidi (grid rows) distribution per ulos_type from latest feature profiles
+                lidi_buckets: dict[str, list[tuple[int, int]]] = {}
+                prof_rows = con.execute(
+                    """
+                    SELECT fp.ulos_type, fp.profile_json
+                    FROM feature_profiles fp
+                    INNER JOIN (
+                        SELECT design_id, MAX(version) AS max_ver
+                        FROM feature_profiles
+                        GROUP BY design_id
+                    ) latest ON fp.design_id = latest.design_id AND fp.version = latest.max_ver
+                    """
+                ).fetchall()
+                for ut, pjson in prof_rows:
+                    try:
+                        pdata = json.loads(pjson)
+                        gr = pdata.get("grid_reference") or {}
+                        rows_val = int(gr.get("rows") or 0)
+                        cols_val = int(gr.get("cols") or 0)
+                        if rows_val > 0:
+                            lidi_buckets.setdefault(ut or "unknown", []).append((rows_val, cols_val))
+                    except Exception:
+                        continue
+                lidi_summary = sorted(
+                    [
+                        {
+                            "ulos_type": ut,
+                            "count": len(vals),
+                            "avg_lidi": round(sum(v[0] for v in vals) / len(vals), 1),
+                            "min_lidi": min(v[0] for v in vals),
+                            "max_lidi": max(v[0] for v in vals),
+                            "avg_cols": round(sum(v[1] for v in vals) / len(vals), 1),
+                        }
+                        for ut, vals in lidi_buckets.items()
+                    ],
+                    key=lambda x: -x["count"],
+                )
                 # Latest E1-E6 status
                 eval_status: dict[str, dict[str, Any]] = {}
                 for code in ("E1", "E2", "E3", "E4", "E5", "E6"):
@@ -1076,6 +1174,7 @@ class DuckDBStore:
                         "origin_function": func_dist,
                         "recoverability": rec_dist,
                     },
+                    "lidi_summary": lidi_summary,
                     "warnings": warnings,
                 }
             finally:

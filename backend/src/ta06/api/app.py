@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 import json
 import logging
+import os
 import secrets
 import shutil
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -29,7 +32,12 @@ from ta06.config import (
 from ta06.cultural_claims.service import CulturalClaimsService
 from ta06.evaluation.experiments import EvaluationRunner
 from ta06.extraction.pipeline import run_extraction_pipeline
-from ta06.ingestion.auto_sync import preview_auto_sync, run_incremental_auto_sync
+from ta06.features.color_naming import name_from_hex, name_from_lab
+from ta06.ingestion.auto_sync import (
+    BackgroundAutoSyncManager,
+    preview_auto_sync,
+    run_incremental_auto_sync,
+)
 from ta06.knowledge_graph.competency_queries import COMPETENCY_QUERIES, list_competency_queries
 from ta06.knowledge_graph.oxigraph_store import OxigraphKGStore
 from ta06.pattern_sheet.generator import generate_pattern_sheet_pdf
@@ -92,16 +100,35 @@ class ImportModulLidiBatchRequest(BaseModel):
 
 
 class AutoSyncRequest(BaseModel):
-    limit_new: int = Field(default=12, ge=0, le=500)
+    limit_new: int = Field(default=0, ge=0, le=2000)
     include_live_ulospedia_api: bool = True
-    include_user_images: bool = False
+    include_user_images: bool = True
+    include_non_priority: bool = True
+    background: bool = False
 
 
 class AdminLoginRequest(BaseModel):
     password: str = Field(..., min_length=1)
 
 
-def create_app(paths: RuntimePaths | None = None) -> FastAPI:
+def _enrich_profile_color_names(profile_dict: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Ensure every palette color and digital candidate carries a dynamically computed CIELAB color_name."""
+    if not profile_dict:
+        return profile_dict
+    for grp in profile_dict.get("palette") or []:
+        if not grp.get("color_name"):
+            lab = grp.get("lab")
+            grp["color_name"] = name_from_lab(lab) if lab else name_from_hex(grp.get("hex", ""))
+        for cand in grp.get("digital_candidates") or []:
+            if not cand.get("color_name"):
+                cand["color_name"] = name_from_hex(cand.get("hex", ""))
+    return profile_dict
+
+
+def create_app(
+    paths: RuntimePaths | None = None,
+    enable_background_sync: bool | None = None,
+) -> FastAPI:
     rt = paths or RuntimePaths()
     rt.ensure_dirs()
 
@@ -119,14 +146,49 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
     claims_svc = CulturalClaimsService(store, kg, rt.ulospedia_dir)
     modullidi = ModulLidiAdapter(rt.modullidi_dir)
     ulospedia = UlospediaAdapter(rt.ulospedia_dir)
-    state = {"config": load_config()}
+    state: dict[str, Any] = {
+        "config": load_config(),
+        "showcase_cache": None,  # (timestamp, sync_runs, payload)
+        "dashboard_cache": None,  # (timestamp, sync_runs, payload)
+    }
+
+    def _invalidate_caches() -> None:
+        state["showcase_cache"] = None
+        state["dashboard_cache"] = None
+
     store.record_config(state["config"])
     active_sessions: set[str] = set()
+
+    sync_manager = BackgroundAutoSyncManager(
+        store=store,
+        kg=kg,
+        claims_svc=claims_svc,
+        get_config=lambda: state["config"],
+        paths=rt,
+        poll_interval_seconds=120,
+    )
+    auto_sync_enabled = (
+        enable_background_sync
+        if enable_background_sync is not None
+        else not bool(os.environ.get("PYTEST_CURRENT_TEST"))
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if auto_sync_enabled:
+            logger.info("Starting automatic background synchronization for ModulLidi & Ulospedia")
+            sync_manager.start()
+        try:
+            yield
+        finally:
+            sync_manager.stop()
+            store.close()
 
     app = FastAPI(
         title="TA06 Research Workspace API",
         description="Visual Feature Extraction & Cultural Knowledge Graph for DiTenun",
         version=__version__,
+        lifespan=lifespan,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -161,14 +223,20 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         active_sessions.discard(token)
         return {"authenticated": False}
 
-    @app.get("/api/public/showcase")
-    def public_showcase(
-        ulos_type: str | None = None,
-        search: str | None = None,
-    ) -> dict[str, Any]:
-        """Public endpoint returning extracted ModulLidi outputs paired 1-to-1 with ONE related Ulospedia claim."""
-        designs = store.list_designs(search=search, ulos_type=ulos_type)
+    def _build_showcase_base() -> dict[str, Any]:
+        """Build full showcase dataset using a single batch SQL query (no N+1 DuckDB/Pydantic overhead)."""
+        sync_st = sync_manager.status()
+        sync_sig = (sync_st.get("runs_completed", 0), sync_st.get("extracted_new", 0), sync_st.get("state"))
+        now = time.monotonic()
+        cached = state.get("showcase_cache")
+        if cached is not None:
+            ts, prev_sig, payload = cached
+            if (now - ts) < 30.0 and prev_sig == sync_sig:
+                return payload
+
+        designs = store.list_designs()
         extracted_designs = [d for d in designs if d.get("latest_profile_id")]
+        profiles_map = store.get_latest_profiles_raw_map()
         all_claims = store.list_claims()
         all_sheets = store.list_pattern_sheets()
         latest_sheet_by_design: dict[str, dict[str, Any]] = {}
@@ -193,13 +261,14 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             else:
                 claims_by_type.setdefault(ut_key, []).append(c)
 
-        # Track usage index per type so each ModulLidi output pairs with ONE distinct/best related Ulospedia claim
         type_cursor: dict[str, int] = {}
         general_cursor = 0
+        ml_meta = modullidi.full_metadata(include_mysql=False)
+        char_map = {c["name"].lower(): c for c in ml_meta["characteristics"]}
         items: list[dict[str, Any]] = []
 
         for d in extracted_designs:
-            prof = store.get_feature_profile(d["latest_profile_id"])
+            prof = profiles_map.get(d["latest_profile_id"])
             if not prof:
                 continue
             ut_key = (d.get("ulos_type") or "").strip().lower()
@@ -242,59 +311,115 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
                 }
 
             sheet = latest_sheet_by_design.get(d["design_id"])
+            matched_char = char_map.get(ut_key)
+            img_meta = prof.get("image_metadata") or {}
+            gr = prof.get("grid_reference") or {}
+            sf = prof.get("structural_features") or {}
+            cf = prof.get("color_features") or {}
+            pal_list = []
+            for p in (prof.get("palette") or [])[:6]:
+                cands = p.get("digital_candidates") or []
+                top_c = cands[0] if cands else None
+                lab = p.get("lab")
+                pal_list.append(
+                    {
+                        "hex": p.get("hex"),
+                        "color_name": p.get("color_name") or (name_from_lab(lab) if lab else name_from_hex(p.get("hex", ""))),
+                        "role": p.get("role"),
+                        "area_ratio": p.get("area_ratio", 0.0),
+                        "top_candidate": top_c.get("code") if top_c else None,
+                        "top_candidate_hex": top_c.get("hex") if top_c else None,
+                        "top_candidate_name": (
+                            (top_c.get("color_name") or name_from_hex(top_c.get("hex", ""))) if top_c else None
+                        ),
+                        "top_candidate_delta_e00": top_c.get("delta_e00") if top_c else None,
+                    }
+                )
+
             items.append(
                 {
                     "design_id": d["design_id"],
-                    "profile_id": prof.profile_id,
-                    "ulos_type": prof.ulos_type,
-                    "origin_function": prof.origin_function,
-                    "dataset_group": prof.dataset_group,
-                    "orientation": prof.orientation,
-                    "recoverability_status": prof.recoverability_status,
+                    "profile_id": prof.get("profile_id"),
+                    "ulos_type": prof.get("ulos_type"),
+                    "origin_function": prof.get("origin_function"),
+                    "dataset_group": prof.get("dataset_group"),
+                    "orientation": prof.get("orientation"),
+                    "recoverability_status": prof.get("recoverability_status"),
                     "image_url": f"/api/designs/{d['design_id']}/image",
-                    "image_format": prof.image_metadata.format,
-                    "dimensions": [prof.image_metadata.width, prof.image_metadata.height],
-                    "sha256": prof.image_hash,
+                    "image_format": img_meta.get("format"),
+                    "filename": d.get("filename"),
+                    "dimensions": [img_meta.get("width"), img_meta.get("height")],
+                    "sha256": prof.get("image_hash"),
                     "grid": {
-                        "rows": prof.grid_reference.rows,
-                        "cols": prof.grid_reference.cols,
-                        "uniformity": prof.grid_reference.grid_uniformity_score,
+                        "rows": gr.get("rows", 0),
+                        "cols": gr.get("cols", 0),
+                        "uniformity": gr.get("grid_uniformity_score", 0.0),
                     },
+                    "row_activity_profile": [round(float(v), 4) for v in (prof.get("row_activity_profile") or [])],
                     "features": {
-                        "S1": prof.structural_features["S1"].value,
-                        "S2": prof.structural_features["S2"].value,
-                        "S3": prof.structural_features["S3"].value,
-                        "S4": prof.structural_features["S4"].value,
-                        "S5": prof.structural_features["S5"].value,
-                        "C2_dominant": prof.color_features["C2"].value,
-                        "C4_contrast": prof.color_features["C4"].value,
+                        "S1": (sf.get("S1") or {}).get("value", 0.0),
+                        "S2": (sf.get("S2") or {}).get("value", 0.0),
+                        "S3": (sf.get("S3") or {}).get("value", 0.0),
+                        "S4": (sf.get("S4") or {}).get("value", 0.0),
+                        "S5": (sf.get("S5") or {}).get("value", 0.0),
+                        "C2_dominant": (cf.get("C2") or {}).get("value", ""),
+                        "C4_contrast": (cf.get("C4") or {}).get("value", 0.0),
                     },
-                    "bands_count": len(prof.textile_bands),
-                    "motifs_count": len(prof.motifs),
-                    "palette": [
-                        {
-                            "hex": p.hex,
-                            "name": p.name,
-                            "role": p.role,
-                            "area_ratio": p.area_ratio,
-                            "top_candidate": p.digital_candidates[0].code if p.digital_candidates else None,
-                        }
-                        for p in prof.palette[:6]
-                    ],
+                    "bands_count": len(prof.get("textile_bands") or []),
+                    "motifs_count": len(prof.get("motifs") or []),
+                    "palette": pal_list,
+                    "modullidi_characteristic": matched_char,
                     "pattern_sheet_id": sheet["sheet_id"] if sheet else None,
                     "pair_match_type": pair_match_type,
                     "paired_ulospedia": paired_claim,
                 }
             )
 
-        return {
+        payload = {
             "total": len(items),
-            "ulos_types": sorted({it["ulos_type"] for it in items}),
+            "ulos_types": sorted({it["ulos_type"] for it in items if it.get("ulos_type")}),
             "items": items,
+            "modullidi_characteristics": ml_meta["characteristics"],
+            "modullidi_palette": ml_meta["palette"],
+            "modullidi_palette_count": len(ml_meta["palette"]),
+            "modullidi_inventory": ml_meta["inventory"],
+            "modullidi_supported_modes": ml_meta["supported_modes"],
+            "ulospedia_claims_total": len(all_claims),
+            "ulospedia_status": ulospedia.status(),
+            "auto_sync": sync_st,
+        }
+        state["showcase_cache"] = (now, sync_sig, payload)
+        return payload
+
+    @app.get("/api/public/showcase")
+    def public_showcase(
+        ulos_type: str | None = None,
+        search: str | None = None,
+    ) -> dict[str, Any]:
+        """Public endpoint returning extracted ModulLidi outputs paired 1-to-1 with ONE related Ulospedia claim."""
+        base = _build_showcase_base()
+        items = base["items"]
+        if ulos_type and ulos_type.lower() != "all":
+            ut_l = ulos_type.strip().lower()
+            items = [it for it in items if (it.get("ulos_type") or "").strip().lower() == ut_l]
+        if search and search.strip():
+            q = search.strip().lower()
+            items = [
+                it
+                for it in items
+                if q in (it.get("design_id") or "").lower()
+                or q in (it.get("ulos_type") or "").lower()
+                or q in (it.get("filename") or "").lower()
+            ]
+        return {
+            **base,
+            "total": len(items),
+            "items": items,
+            "auto_sync": sync_manager.status(),
         }
 
     # ------------------------------------------------------------------
-    # 1. Health & Dashboard Overview
+    # 1. Health, Metadata, Auto-Sync & Dashboard Overview
     # ------------------------------------------------------------------
     @app.get("/api/health")
     def health() -> dict[str, Any]:
@@ -305,22 +430,63 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             "timestamp": utc_now_iso(),
             "duckdb_exists": rt.duckdb_path.exists(),
             "oxigraph_stats": kg.stats(),
+            "auto_sync": sync_manager.status(),
         }
+
+    @app.get("/api/modullidi/metadata")
+    def modullidi_metadata(include_mysql: bool = False) -> dict[str, Any]:
+        return modullidi.full_metadata(include_mysql=include_mysql)
 
     @app.get("/api/dashboard/summary")
     def dashboard_summary() -> dict[str, Any]:
+        sync_st = sync_manager.status()
+        sync_sig = (sync_st.get("runs_completed", 0), sync_st.get("extracted_new", 0), sync_st.get("state"))
+        now = time.monotonic()
+        cached = state.get("dashboard_cache")
+        if cached is not None:
+            ts, prev_sig, payload = cached
+            if (now - ts) < 15.0 and prev_sig == sync_sig:
+                return {**payload, "auto_sync": sync_st}
+
         summary = store.get_dashboard_summary()
         summary["kg_stats"] = kg.stats()
         summary["recent_runs"] = store.list_extraction_runs(limit=10)
         summary["config_version"] = state["config"].config_version
+        summary["auto_sync"] = sync_st
+        summary["modullidi_metadata"] = modullidi.full_metadata(include_mysql=False)
+        summary["ulospedia_status"] = ulospedia.status()
+        state["dashboard_cache"] = (now, sync_sig, summary)
         return summary
 
+    @app.get("/api/sync/status")
+    def sync_status() -> dict[str, Any]:
+        return {
+            "auto_sync": sync_manager.status(),
+            "modullidi": modullidi.status(),
+            "ulospedia": ulospedia.status(),
+        }
+
     @app.get("/api/sync/preview")
-    def sync_preview(include_user_images: bool = False) -> dict[str, Any]:
-        return preview_auto_sync(store=store, paths=rt, include_user_images=include_user_images)
+    def sync_preview(
+        include_user_images: bool = True,
+        include_non_priority: bool = True,
+    ) -> dict[str, Any]:
+        return preview_auto_sync(
+            store=store,
+            paths=rt,
+            include_user_images=include_user_images,
+            include_non_priority=include_non_priority,
+        )
 
     @app.post("/api/sync/auto")
     def sync_auto(req: AutoSyncRequest) -> dict[str, Any]:
+        if req.background:
+            return sync_manager.trigger_background(
+                limit_new=req.limit_new,
+                include_live_ulospedia_api=req.include_live_ulospedia_api,
+                include_user_images=req.include_user_images,
+                include_non_priority=req.include_non_priority,
+            )
         return run_incremental_auto_sync(
             store=store,
             kg=kg,
@@ -330,6 +496,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             limit_new=req.limit_new,
             include_live_ulospedia_api=req.include_live_ulospedia_api,
             include_user_images=req.include_user_images,
+            include_non_priority=req.include_non_priority,
         )
 
     # ------------------------------------------------------------------
@@ -367,7 +534,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         return {
             "design": match,
             "profiles": profiles,
-            "latest_profile": latest.model_dump() if latest else None,
+            "latest_profile": _enrich_profile_color_names(latest.model_dump()) if latest else None,
             "reviews": reviews,
             "pattern_sheets": sheets,
         }
@@ -381,7 +548,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         p = Path(match["file_path"])
         if not p.exists():
             raise HTTPException(status_code=404, detail=f"File gambar tidak ditemukan di disk: {p}")
-        return FileResponse(str(p))
+        return FileResponse(str(p), headers={"Cache-Control": "public, max-age=86400"})
 
     @app.post("/api/designs/{design_id}/reviews")
     def add_review(design_id: str, req: DesignReviewRequest) -> dict[str, Any]:
@@ -394,6 +561,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             color_verdict=req.color_verdict,
             notes=req.notes,
         )
+        _invalidate_caches()
         return {"review_id": rid, "reviews": store.list_design_reviews(design_id)}
 
     # ------------------------------------------------------------------
@@ -426,6 +594,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             )
             shacl_res, quads = kg.ingest_feature_profile(profile)
             store.mark_profile_kg_valid(profile.profile_id, shacl_res.conforms)
+            _invalidate_caches()
             logger.info("Extracted %s -> %s (SHACL=%s, quads=%d)", did, profile.profile_id, shacl_res.conforms, quads)
             return {
                 "profile": profile.model_dump(),
@@ -567,7 +736,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         prof = store.get_feature_profile(profile_id)
         if not prof:
             raise HTTPException(status_code=404, detail=f"Feature Profile '{profile_id}' tidak ditemukan.")
-        return prof.model_dump()
+        return _enrich_profile_color_names(prof.model_dump()) or {}
 
     @app.get("/api/profiles/{profile_id}/grid")
     def get_profile_grid(profile_id: str) -> dict[str, Any]:
@@ -642,17 +811,21 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
 
     @app.post("/api/claims")
     def create_claim(req: CreateClaimRequest) -> dict[str, Any]:
-        return claims_svc.add_claim(**req.model_dump())
+        res = claims_svc.add_claim(**req.model_dump())
+        _invalidate_caches()
+        return res
 
     @app.post("/api/claims/{claim_id}/status")
     def transition_claim_status(claim_id: str, req: TransitionClaimRequest) -> dict[str, Any]:
         try:
-            return claims_svc.transition_status(
+            res = claims_svc.transition_status(
                 claim_id=claim_id,
                 new_status=req.new_status,
                 reviewer=req.reviewer,
                 evidence_note=req.evidence_note,
             )
+            _invalidate_caches()
+            return res
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc))
         except ValueError as exc:
@@ -660,11 +833,15 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
 
     @app.post("/api/claims/import/ulospedia-repo")
     def import_ulospedia_repo() -> dict[str, Any]:
-        return claims_svc.import_from_ulospedia_repo()
+        res = claims_svc.import_from_ulospedia_repo()
+        _invalidate_caches()
+        return res
 
     @app.post("/api/claims/import/ulospedia-api")
     def import_ulospedia_api() -> dict[str, Any]:
-        return claims_svc.import_from_ulospedia_api()
+        res = claims_svc.import_from_ulospedia_api()
+        _invalidate_caches()
+        return res
 
     # ------------------------------------------------------------------
     # 7. Working Pattern Sheet PDF
@@ -676,15 +853,35 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
     @app.post("/api/pattern-sheets/generate")
     def generate_pattern_sheet(req: PatternSheetRequest) -> dict[str, Any]:
         try:
-            return generate_pattern_sheet_pdf(
+            res = generate_pattern_sheet_pdf(
                 design_id=req.design_id,
                 store=store,
                 kg=kg,
                 paths=rt,
                 physical_params=req.physical_params,
             )
+            _invalidate_caches()
+            return res
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.get("/api/pattern-sheets/{sheet_id}/preview")
+    def preview_pattern_sheet(sheet_id: str):
+        sheets = store.list_pattern_sheets()
+        match = next((s for s in sheets if s["sheet_id"] == sheet_id), None)
+        if not match:
+            raise HTTPException(status_code=404, detail="Lembar pola tidak ditemukan.")
+        p = Path(match["pdf_path"])
+        if not p.exists():
+            raise HTTPException(status_code=404, detail="File PDF tidak ditemukan di disk.")
+        return FileResponse(
+            str(p),
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'inline; filename="{p.name}"',
+                "Cache-Control": "private, max-age=3600",
+            },
+        )
 
     @app.get("/api/pattern-sheets/{sheet_id}/download")
     def download_pattern_sheet(sheet_id: str):
@@ -696,6 +893,26 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         if not p.exists():
             raise HTTPException(status_code=404, detail="File PDF tidak ditemukan di disk.")
         return FileResponse(str(p), filename=p.name, media_type="application/pdf")
+
+    @app.delete("/api/pattern-sheets/{sheet_id}")
+    def delete_pattern_sheet(sheet_id: str) -> dict[str, Any]:
+        record = store.delete_pattern_sheet(sheet_id)
+        if not record:
+            raise HTTPException(status_code=404, detail="Lembar pola tidak ditemukan.")
+        file_deleted = False
+        pdf_path = record.get("pdf_path")
+        if pdf_path:
+            p = Path(pdf_path)
+            if p.exists() and p.is_file():
+                p.unlink()
+                file_deleted = True
+        _invalidate_caches()
+        return {
+            "deleted": True,
+            "sheet_id": sheet_id,
+            "design_id": record.get("design_id"),
+            "file_deleted": file_deleted,
+        }
 
     @app.get("/api/weaver-guide/{design_id}/download")
     def download_weaver_guide(
@@ -759,6 +976,7 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
         if log_file.exists():
             lines = log_file.read_text(encoding="utf-8", errors="replace").splitlines()
             logs_tail = lines[-40:]
+        ml_meta = modullidi.full_metadata(include_mysql=True)
         return {
             "pipeline_version": __version__,
             "config": state["config"].model_dump(),
@@ -766,11 +984,13 @@ def create_app(paths: RuntimePaths | None = None) -> FastAPI:
             "config_history": store.list_config_history(),
             "database": {"path": str(rt.duckdb_path), "exists": rt.duckdb_path.exists()},
             "oxigraph": kg.stats(),
+            "auto_sync": sync_manager.status(),
             "repositories": {
                 "modullidi": modullidi.status(),
                 "ulospedia": ulospedia.status(),
             },
-            "palette_reference_count": len(modullidi.load_palette()),
+            "modullidi_metadata": ml_meta,
+            "palette_reference_count": len(ml_meta["palette"]),
             "storage_paths": {
                 "outputs": str(rt.outputs_dir),
                 "profiles": str(rt.profiles_dir),

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../services/api';
 import { EmptyState, ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from '../components/UI';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 const ZONE_COLORS: Record<string, string> = {
   rambu_atas: '#B8A400',
@@ -56,9 +57,9 @@ export function InspectorPage() {
   if (items.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Image Inspector" description="Inspeksi visual hasil ekstraksi dengan overlay koordinat komputasi nyata." />
+        <PageHeader title="Inspeksi Gambar" description="Inspeksi visual hasil ekstraksi dengan lapisan overlay koordinat komputasi nyata." />
         <EmptyState
-          title="Belum Ada Feature Profile untuk Diinspeksi"
+          title="Belum Ada Profil Fitur untuk Diinspeksi"
           description="Jalankan ekstraksi gambar terlebih dahulu agar overlay batas kain, grid, lajur, dan motif dapat ditampilkan."
         />
       </div>
@@ -75,23 +76,23 @@ export function InspectorPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Image Inspector"
+        title="Inspeksi Gambar"
         description="Overlay batas kain, grid 10×10, lajur, motif, dan sel ragu langsung dari koordinat hasil komputasi."
         actions={
-          <select
-            className="input-base w-72"
+          <SearchableSelect
+            className="w-80"
+            placeholder="Cari ID Desain atau jenis ulos..."
             value={selectedProfileId}
-            onChange={(e) => {
-              setSelectedProfileId(e.target.value);
+            onChange={(val) => {
+              setSelectedProfileId(val);
               setSelectedItem(null);
             }}
-          >
-            {items.map((p) => (
-              <option key={p.profile_id} value={p.profile_id}>
-                {p.design_id} — {p.ulos_type} (v{p.version})
-              </option>
-            ))}
-          </select>
+            options={items.map((p) => ({
+              value: p.profile_id,
+              label: `${p.design_id} — ${p.ulos_type} (v${p.version})`,
+              sublabel: p.profile_id,
+            }))}
+          />
         }
       />
 
@@ -106,13 +107,13 @@ export function InspectorPage() {
             <div className="card p-3 flex flex-wrap items-center gap-3 text-xs">
               {(
                 [
-                  ['original', 'Original Image'],
+                  ['original', 'Citra Asli'],
                   ['zones', 'Pembagian Kain'],
                   ['fabricBbox', 'Batas Kain'],
-                  ['recoveredGrid', 'Recovered Grid'],
-                  ['bands', 'Textile Bands (Lajur)'],
-                  ['motifs', 'Motif Components'],
-                  ['digitalGrid', 'Digital Grid'],
+                  ['recoveredGrid', 'Grid Terpulihkan'],
+                  ['bands', 'Lajur Tekstil'],
+                  ['motifs', 'Komponen Motif'],
+                  ['digitalGrid', 'Grid Digital'],
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className="inline-flex items-center gap-1.5 cursor-pointer select-none">
@@ -160,7 +161,9 @@ export function InspectorPage() {
                             width={gr.cell_width_px}
                             height={gr.cell_height_px}
                             fill={pal?.hex || '#E7EBF0'}
-                          />
+                          >
+                            {pal && <title>{`${pal.color_name || pal.name || '-'} (${pal.hex})`}</title>}
+                          </rect>
                         );
                       })
                     )}
@@ -368,7 +371,7 @@ export function InspectorPage() {
                         className="w-4 h-4 rounded border border-[#E7EBF0] shrink-0"
                         style={{ backgroundColor: c.hex }}
                       />
-                      <span className="font-medium text-[#263445]">{c.name}</span>
+                      <span className="font-medium text-[#263445]">{c.color_name || c.name || '-'}</span>
                       <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
                       <span className="text-[10px] text-[#788596]">({c.role})</span>
                     </div>

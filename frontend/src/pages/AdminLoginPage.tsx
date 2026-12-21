@@ -65,18 +65,18 @@ export function AdminLoginPage() {
             Panel Administrasi & Riset Terproteksi
           </div>
           <h2 className="text-3xl font-semibold leading-snug tracking-tight">
-            Visual Feature Extraction & Cultural Knowledge Graph
+            Ekstraksi Fitur Visual &amp; Graf Pengetahuan Budaya Ulos
           </h2>
           <p className="text-sm text-[#C9D6E4] leading-relaxed">
-            Kelola sinkronisasi otomatis ModulLidi & Ulospedia, inspeksi grid 10×10, analisis fitur S1–S5 & C1–C4,
-            validasi SHACL pada Knowledge Graph 3 lapisan, pembuatan draf lembar pola PDF, hingga evaluasi E1–E6.
+            Kelola sinkronisasi otomatis ModulLidi &amp; Ulospedia, inspeksi grid 10×10, analisis fitur S1–S5 &amp; C1–C4,
+            validasi SHACL pada Graf Pengetahuan 3 lapisan, pembuatan draf lembar pola PDF, hingga evaluasi E1–E6.
           </p>
 
           <div className="grid grid-cols-3 gap-3 pt-2 animate-subtle-drift">
             {[
-              { label: 'Computer Vision', value: 'S1–S5 & C1–C4' },
-              { label: 'Knowledge Graph', value: '3 Layers + SHACL' },
-              { label: 'Evaluation', value: 'E1–E6 + Bootstrap' },
+              { label: 'Pengolahan Citra', value: 'S1–S5 & C1–C4' },
+              { label: 'Graf Pengetahuan', value: '3 Lapisan + SHACL' },
+              { label: 'Evaluasi Riset', value: 'E1–E6 + Bootstrap' },
             ].map((item) => (
               <div key={item.label} className="rounded-xl bg-white/5 border border-white/10 p-3.5">
                 <div className="text-[11px] text-[#9FB4C9]">{item.label}</div>
@@ -88,7 +88,7 @@ export function AdminLoginPage() {
 
         {/* Bottom Note */}
         <div className="relative z-10 text-xs text-[#9FB4C9]">
-          Reproducible Research Software • DuckDB + Oxigraph PROV-O
+          Perangkat Lunak Riset Reprodusibel • DuckDB + Oxigraph PROV-O
         </div>
       </div>
 
@@ -100,9 +100,9 @@ export function AdminLoginPage() {
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#788596] hover:text-[#233B59] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Kembali ke Landing Page
+            Kembali ke Halaman Publik
           </Link>
-          <span className="text-xs text-[#788596]">UlosGraph Admin Portal</span>
+          <span className="text-xs text-[#788596]">Portal Admin UlosGraph</span>
         </div>
 
         <div className="w-full max-w-md mx-auto my-auto py-10 animate-fade-slide-up">
@@ -110,7 +110,7 @@ export function AdminLoginPage() {
             <div className="w-10 h-10 rounded-xl bg-[#EEF4FA] border border-[#D3E1EE] text-[#233B59] flex items-center justify-center">
               <Lock className="w-4 h-4" />
             </div>
-            <h1 className="text-2xl font-semibold text-[#263445] tracking-tight">Masuk ke Admin Workspace</h1>
+            <h1 className="text-2xl font-semibold text-[#263445] tracking-tight">Masuk ke Panel Admin</h1>
             <p className="text-sm text-[#788596]">
               Otentikasi diperlukan untuk menjalankan ekstraksi, mengubah klaim budaya, dan mengelola konfigurasi.
             </p>

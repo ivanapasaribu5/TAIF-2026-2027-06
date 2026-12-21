@@ -759,7 +759,7 @@ def _persiapan(g: WeaverGuide) -> list[Any]:
     yarn_rows = [[P(h, S_HEAD) for h in ["Kode", "Warna", "Dipakai untuk", "Lungsi (helai)", "Total benang lungsi", "Baris pakan"]]]
     for y in g.yarns:
         yarn_rows.append([
-            P(f"<b>{y.code}</b>"), swatch(y.hex, y.name), P(", ".join(y.uses)),
+            P(f"<b>{y.code}</b>"), swatch(y.hex, f"{y.name} {y.hex}"), P(", ".join(y.uses)),
             P(fmt(y.warp_threads) if y.warp_threads else "—"),
             P(f"± {fmt(y.warp_length_m)} m" if y.warp_threads else "—"),
             P(fmt(y.weft_rows) if y.weft_rows else "—"),
@@ -846,7 +846,7 @@ def _mangani(g: WeaverGuide) -> list[Any]:
     pos = 0
     for s in g.stripes:
         y = g.yarn_code.get(s.color_index, "?")
-        rows.append([P(str(s.order)), P(s.part), swatch(g.palette[s.color_index]["hex"], f"{y} {g.palette[s.color_index]['name'].lower()}"),
+        rows.append([P(str(s.order)), P(s.part), swatch(g.palette[s.color_index]["hex"], f"{y} {g.palette[s.color_index]['name'].lower()} {g.palette[s.color_index]['hex']}"),
                      P(f"<b>{fmt(s.threads)}</b>"), P(f"{fmt(s.width_cm, 1)} cm"), P(f"{pos + 1}–{pos + s.threads}"), CheckBox()])
         pos += s.threads
     rows.append([P("<b>Total</b>"), "", "", P(f"<b>{fmt(g.grid.shape[1])}</b>"), P(f"<b>{fmt(g.width_cm, 1)} cm</b>"), "", ""])
