@@ -92,6 +92,30 @@ class UlospediaAdapter:
                 "teknik_tenun",
                 "Ulospedia Repository — Penenun.vue",
             ),
+            (
+                self.repo_dir / "src" / "views" / "EndUser" / "PenenunGedogan.vue",
+                "Umum (Ulos Batak)",
+                "alat_tenun_gedogan",
+                "Ulospedia Repository — PenenunGedogan.vue",
+            ),
+            (
+                self.repo_dir / "src" / "views" / "EndUser" / "PenenunATBM.vue",
+                "Umum (Ulos Batak)",
+                "alat_tenun_atbm",
+                "Ulospedia Repository — PenenunATBM.vue",
+            ),
+            (
+                self.repo_dir / "src" / "views" / "EndUser" / "PenenunATM.vue",
+                "Umum (Ulos Batak)",
+                "alat_tenun_atm",
+                "Ulospedia Repository — PenenunATM.vue",
+            ),
+            (
+                self.repo_dir / "src" / "components" / "EndUser" / "RagamUlos.vue",
+                "Umum (Ulos Batak)",
+                "ragam_ulos",
+                "Ulospedia Repository — RagamUlos.vue",
+            ),
         ]
 
         seen_texts: set[str] = set()

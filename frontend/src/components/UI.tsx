@@ -1,8 +1,43 @@
 import React from 'react';
 import { AlertCircle, Inbox } from 'lucide-react';
 
+const STATUS_LABELS: Record<string, string> = {
+  // Status keterpulihan citra tetap dalam bahasa Inggris
+  exact: 'exact',
+  approximate: 'approximate',
+  not_recoverable: 'not_recoverable',
+  not_applicable: 'not_applicable',
+  // Status operasional lain dalam bahasa Indonesia
+  completed: 'Selesai',
+  running: 'Berjalan',
+  failed: 'Gagal',
+  healthy: 'Aktif',
+  valid: 'Valid',
+  invalid: 'Tidak Valid',
+  pass: 'Lulus',
+  fail: 'Gagal',
+  'not evaluated': 'Belum Dievaluasi',
+  belum_diperiksa: 'Belum Diperiksa',
+  belum_lengkap: 'Belum Lengkap',
+  lengkap: 'Lengkap',
+  terverifikasi: 'Terverifikasi',
+  terkonfirmasi: 'Terkonfirmasi',
+  bersumber: 'Bersumber',
+  tercatat: 'Tercatat',
+  ditolak: 'Ditolak',
+};
+
+export const RECOVERABILITY_DESCRIPTIONS: Record<string, string> = {
+  exact: 'Grid 10×10 px dan warna terbaca sangat jelas serta seragam; hasil ekstraksi siap dijadikan acuan awal.',
+  approximate: 'Grid dan warna terbaca secara perkiraan (misalnya akibat kompresi JPG atau ubah ukuran); perlu dicek ulang oleh penenun.',
+  not_recoverable: 'Kotak grid pada gambar tidak cukup jelas untuk dipulihkan otomatis; disarankan memakai gambar asli lebih jernih atau periksa manual.',
+  not_applicable: 'Status keterpulihan grid tidak berlaku untuk jenis data ini.',
+};
+
 export function StatusBadge({ status }: { status?: string | null }) {
-  const s = (status || 'Not Evaluated').toLowerCase();
+  const s = (status || 'not evaluated').toLowerCase();
+  const displayLabel = STATUS_LABELS[s] || status || 'Belum Dievaluasi';
+  const tooltip = RECOVERABILITY_DESCRIPTIONS[s];
   let cls = 'bg-[#F1F4F8] text-[#4E5D6C] border-[#E7EBF0]';
   if (['exact', 'terkonfirmasi', 'completed', 'lengkap', 'terverifikasi', 'pass', 'valid', 'healthy'].includes(s)) {
     cls = 'bg-[#EDF7F3] text-[#39866D] border-[#C6E6DA]';
@@ -14,9 +49,35 @@ export function StatusBadge({ status }: { status?: string | null }) {
     cls = 'bg-[#EEF4FA] text-[#233B59] border-[#D3E1EE]';
   }
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls}`}>
-      {status || 'Not Evaluated'}
+    <span
+      title={tooltip}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls}`}
+    >
+      {displayLabel}
     </span>
+  );
+}
+
+export function RecoverabilityStatusGuide() {
+  const items = [
+    { status: 'exact', desc: RECOVERABILITY_DESCRIPTIONS.exact },
+    { status: 'approximate', desc: RECOVERABILITY_DESCRIPTIONS.approximate },
+    { status: 'not_recoverable', desc: RECOVERABILITY_DESCRIPTIONS.not_recoverable },
+  ];
+  return (
+    <div className="rounded-xl border border-[#E7EBF0] bg-[#FAFBFD] px-4 py-3 text-xs space-y-2">
+      <div className="font-semibold text-[#233B59]">
+        Panduan Status Kualitas Gambar (untuk Penenun &amp; Peneliti)
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        {items.map((it) => (
+          <div key={it.status} className="bg-white rounded-lg border border-[#E7EBF0] p-2.5 space-y-1">
+            <StatusBadge status={it.status} />
+            <p className="text-[11px] text-[#546476] leading-relaxed">{it.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

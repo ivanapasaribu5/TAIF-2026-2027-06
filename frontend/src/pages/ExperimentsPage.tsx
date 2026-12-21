@@ -5,12 +5,12 @@ import { api } from '../services/api';
 import { ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from '../components/UI';
 
 const EXP_META: Record<string, { title: string; objective: string }> = {
-  E1: { title: 'Function Test & Determinism', objective: 'Menguji 100% kelulusan pipeline dan determinisme pengulangan 2x pada citra aktual.' },
-  E2: { title: 'Consistency & Grid Reconstruction', objective: 'Mengukur konsistensi exact (100%) & approximate (>=0,95) serta keseragaman grid.' },
-  E3: { title: 'Robustness (Resize & JPEG)', objective: 'Mengukur ΔfT resize (<=0,02), JPEG 95/75/50 (<=0,05), drop rate (<=0,05), dan stabilitas lajur (>=90%).' },
-  E4: { title: 'Structure & Provenance (SHACL)', objective: 'Memvalidasi 100% graf positif, menolak 100% graf negatif, dan kelengkapan PROV-O 1,00.' },
-  E5: { title: 'Competency Questions (CQ1–9, CB1–5)', objective: 'Menjalankan seluruh 14 query SPARQL dengan target Precision & Recall 1,00.' },
-  E6: { title: 'Working Pattern Sheet PDF', objective: 'Memeriksa 9 bagian wajib (100%), kesesuaian isi (100%), dan traceability SPARQL (100%).' },
+  E1: { title: 'Uji Fungsi & Determinisme', objective: 'Menguji 100% kelulusan alur ekstraksi dan determinisme pengulangan 2x pada citra aktual.' },
+  E2: { title: 'Konsistensi & Rekonstruksi Grid', objective: 'Mengukur konsistensi akurat (100%) & perkiraan (>=0,95) serta keseragaman grid.' },
+  E3: { title: 'Ketahanan (Ubah Ukuran & JPEG)', objective: 'Mengukur ΔfT ubah ukuran (<=0,02), JPEG 95/75/50 (<=0,05), tingkat gagal (<=0,05), dan stabilitas lajur (>=90%).' },
+  E4: { title: 'Struktur & Asal-Usul Data (SHACL)', objective: 'Memvalidasi 100% graf positif, menolak 100% graf negatif, dan kelengkapan PROV-O 1,00.' },
+  E5: { title: 'Pertanyaan Kompetensi (CQ1–9, CB1–5)', objective: 'Menjalankan seluruh 14 kueri SPARQL dengan target Presisi & Recall 1,00.' },
+  E6: { title: 'Draf Lembar Pola Kerja PDF', objective: 'Memeriksa 9 bagian wajib (100%), kesesuaian isi (100%), dan penelusuran SPARQL (100%).' },
 };
 
 export function ExperimentsPage() {
@@ -52,7 +52,7 @@ export function ExperimentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Experiment E1–E6"
+        title="Eksperimen E1–E6"
         description="Eksekusi nyata evaluasi penelitian TA06. Target dan hasil aktual dibandingkan secara transparan tanpa manipulasi."
         actions={
           <button className="btn-primary" onClick={() => runAll.mutate()} disabled={runAll.isPending}>
@@ -101,7 +101,7 @@ export function ExperimentsPage() {
                 </div>
               ) : (
                 <div className="text-xs text-[#788596] p-3 rounded-lg bg-[#F7F8FA] border border-[#E7EBF0]">
-                  Not Evaluated — Belum pernah dijalankan pada database saat ini.
+                  Belum Dievaluasi — Belum pernah dijalankan pada basis data saat ini.
                 </div>
               )}
 

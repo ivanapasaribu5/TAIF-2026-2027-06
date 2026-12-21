@@ -6,14 +6,14 @@ import { api } from '../services/api';
 import { ErrorBanner, PageHeader, StatusBadge } from '../components/UI';
 
 const PIPELINE_STAGES = [
-  '1. Image validation',
-  '2. Background separation',
-  '3. Grid recovery',
-  '4. Structural extraction (S1–S5)',
-  '5. Color extraction (C1–C4, CIEDE2000)',
-  '6. Design element extraction',
-  '7. Feature Profile generation',
-  '8. Provenance recording & SHACL KG',
+  '1. Validasi berkas citra',
+  '2. Pemisahan latar belakang',
+  '3. Pemulihan grid sel (10×10 px)',
+  '4. Ekstraksi fitur struktural (S1–S5)',
+  '5. Ekstraksi fitur warna (C1–C4, CIEDE2000)',
+  '6. Ekstraksi lajur & elemen motif',
+  '7. Pembentukan Profil Fitur JSON',
+  '8. Pencatatan provenance & validasi SHACL Graf',
 ];
 
 export function ExtractionPage() {
@@ -55,8 +55,8 @@ export function ExtractionPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Image Extraction"
-        description="Jalankan pipeline ekstraksi fitur visual 8 tahap secara nyata dari gambar tunggal atau batch."
+        title="Ekstraksi Gambar"
+        description="Jalankan alur ekstraksi fitur visual 8 tahap secara nyata dari gambar tunggal atau unggahan massal."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -116,9 +116,9 @@ export function ExtractionPage() {
           >
             <Play className="w-4 h-4" />
             {extractMutation.isPending
-              ? 'Menjalankan Pipeline Backend...'
+              ? 'Menjalankan Proses Ekstraksi...'
               : files.length > 1
-                ? `Jalankan Batch Extraction (${files.length} file)`
+                ? `Jalankan Ekstraksi Massal (${files.length} berkas)`
                 : 'Jalankan Ekstraksi Fitur Visual'}
           </button>
 
@@ -142,13 +142,13 @@ export function ExtractionPage() {
                       to={`/admin/inspector?profile=${encodeURIComponent(extractMutation.data.data.profile.profile_id)}`}
                       className="text-[#233B59] font-semibold underline"
                     >
-                      Buka di Image Inspector →
+                      Buka di Inspeksi Gambar →
                     </Link>
                     <Link
                       to={`/admin/features?profile=${encodeURIComponent(extractMutation.data.data.profile.profile_id)}`}
                       className="text-[#39877F] font-semibold underline"
                     >
-                      Lihat Feature Analysis →
+                      Lihat Analisis Fitur →
                     </Link>
                   </div>
                 </div>

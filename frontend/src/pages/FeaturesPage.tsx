@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Area,
@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { api } from '../services/api';
 import { EmptyState, ErrorBanner, LoadingSpinner, PageHeader, StatusBadge } from '../components/UI';
+import { SearchableSelect } from '../components/SearchableSelect';
 
 export function FeaturesPage() {
   const [searchParams] = useSearchParams();
@@ -42,10 +43,10 @@ export function FeaturesPage() {
   if (items.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Feature Analysis" description="Analisis fitur struktural (S1–S5) dan warna CIELAB/CIEDE2000 (C1–C4)." />
+        <PageHeader title="Analisis Fitur" description="Analisis fitur struktural (S1–S5) dan warna CIELAB/CIEDE2000 (C1–C4)." />
         <EmptyState
-          title="Belum Ada Feature Profile"
-          description="Jalankan ekstraksi gambar terlebih dahulu untuk melihat perhitungan fitur struktural, warna, dan provenance."
+          title="Belum Ada Profil Fitur"
+          description="Jalankan ekstraksi gambar terlebih dahulu untuk melihat perhitungan fitur struktural, warna, dan asal-usul data."
         />
       </div>
     );
@@ -58,7 +59,6 @@ export function FeaturesPage() {
 
   const colorChartData = (profile?.palette || []).map((p: any) => ({
     hex: p.hex,
-    name: p.name,
     pct: Number((p.area_ratio * 100).toFixed(2)),
     role: p.role,
   }));
@@ -66,20 +66,20 @@ export function FeaturesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Feature Analysis"
+        title="Analisis Fitur"
         description="Rincian terstruktur fitur struktural (S1–S5), warna (C1–C4), formula, parameter, status, dan provenance."
         actions={
-          <select
-            className="input-base w-72"
+          <SearchableSelect
+            className="w-80"
+            placeholder="Cari ID Desain atau jenis ulos..."
             value={selectedProfileId}
-            onChange={(e) => setSelectedProfileId(e.target.value)}
-          >
-            {items.map((p) => (
-              <option key={p.profile_id} value={p.profile_id}>
-                {p.design_id} — {p.ulos_type} (v{p.version})
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setSelectedProfileId(val)}
+            options={items.map((p) => ({
+              value: p.profile_id,
+              label: `${p.design_id} — ${p.ulos_type} (v${p.version})`,
+              sublabel: p.profile_id,
+            }))}
+          />
         }
       />
 
@@ -88,10 +88,104 @@ export function FeaturesPage() {
         <LoadingSpinner />
       ) : (
         <>
+          {/* Original Image Preview & Real Data Summary */}
+          <section className="card p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div className="lg:col-span-4 bg-[#F7F8FA] border border-[#E7EBF0] rounded-xl p-4 flex flex-col items-center justify-center min-h-[220px]">
+              <img
+                src={`/api/designs/${encodeURIComponent(profile.design_id)}/image`}
+                alt={profile.design_id}
+                className="max-h-56 max-w-full object-contain rounded"
+              />
+              <div className="text-[11px] text-[#788596] mt-2 truncate max-w-full font-mono">
+                {profile.image_metadata?.filename || profile.design_id}
+              </div>
+            </div>
+
+            <div className="lg:col-span-8 space-y-3 text-xs">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E7EBF0] pb-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-semibold text-[#263445]">{profile.design_id}</h2>
+                    <StatusBadge status={profile.recoverability_status} />
+                  </div>
+                  <div className="text-[11px] text-[#788596] mt-0.5">
+                    Citra Asli &amp; Data Riil Hasil Ekstraksi — Profil <span className="font-mono">{profile.profile_id}</span> (v{profile.version})
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to={`/admin/inspector?profile=${encodeURIComponent(profile.profile_id)}`}
+                    className="btn-outline py-1.5 px-2.5 text-xs"
+                  >
+                    Buka Inspeksi Gambar
+                  </Link>
+                  <Link
+                    to={`/admin/pattern-sheet?design=${encodeURIComponent(profile.design_id)}`}
+                    className="btn-outline py-1.5 px-2.5 text-xs"
+                  >
+                    Lembar Pola PDF
+                  </Link>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="rounded-lg border border-[#E7EBF0] bg-[#FAFBFD] p-2.5">
+                  <div className="text-[11px] text-[#788596]">Jenis Ulos</div>
+                  <div className="font-semibold text-[#263445] mt-0.5">{profile.ulos_type}</div>
+                </div>
+                <div className="rounded-lg border border-[#E7EBF0] bg-[#FAFBFD] p-2.5">
+                  <div className="text-[11px] text-[#788596]">Fungsi / Kelompok</div>
+                  <div className="font-semibold text-[#263445] mt-0.5">
+                    {profile.origin_function} • Kel. {profile.dataset_group}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[#E7EBF0] bg-[#FAFBFD] p-2.5">
+                  <div className="text-[11px] text-[#788596]">Format &amp; Dimensi Asli</div>
+                  <div className="font-semibold text-[#263445] mt-0.5">
+                    {profile.image_metadata?.format} ({profile.image_metadata?.width}×{profile.image_metadata?.height} px)
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[#E7EBF0] bg-[#FAFBFD] p-2.5">
+                  <div className="text-[11px] text-[#788596]">Jumlah Lidi (Grid)</div>
+                  <div className="font-semibold text-[#233B59] mt-0.5">
+                    {profile.grid_reference?.rows ?? '-'} baris × {profile.grid_reference?.cols ?? '-'} kolom
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px] text-[#546476]">
+                <div className="rounded-lg border border-[#E7EBF0] bg-white px-3 py-2">
+                  <span className="text-[#788596]">Keseragaman Grid:</span>{' '}
+                  <b className="text-[#263445]">
+                    {profile.grid_reference?.grid_uniformity_score != null
+                      ? `${(profile.grid_reference.grid_uniformity_score * 100).toFixed(1)}%`
+                      : '-'}
+                  </b>
+                </div>
+                <div className="rounded-lg border border-[#E7EBF0] bg-white px-3 py-2">
+                  <span className="text-[#788596]">Lajur / Motif:</span>{' '}
+                  <b className="text-[#263445]">
+                    {(profile.textile_bands || []).length} lajur • {(profile.motifs || []).length} motif
+                  </b>
+                </div>
+                <div className="rounded-lg border border-[#E7EBF0] bg-white px-3 py-2 truncate" title={profile.image_hash}>
+                  <span className="text-[#788596]">SHA-256:</span>{' '}
+                  <span className="font-mono text-[#263445]">{profile.image_hash?.slice(0, 14)}…</span>
+                </div>
+              </div>
+
+              {profile.status_reason && (
+                <div className="text-[11px] text-[#546476] bg-[#FAFBFD] border border-[#E7EBF0] rounded-lg px-3 py-2">
+                  <b className="text-[#263445]">Catatan Status:</b> {profile.status_reason}
+                </div>
+              )}
+            </div>
+          </section>
+
           {/* Structural Features Section */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#263445]">Structural Features (S1–S5)</h2>
+              <h2 className="text-base font-semibold text-[#263445]">Fitur Struktural (S1–S5)</h2>
               <StatusBadge status={profile.recoverability_status} />
             </div>
 
@@ -134,7 +228,7 @@ export function FeaturesPage() {
 
           {/* Color Features Section */}
           <section className="space-y-3">
-            <h2 className="text-base font-semibold text-[#263445]">Color Features (C1–C4, CIELAB & CIEDE2000)</h2>
+            <h2 className="text-base font-semibold text-[#263445]">Fitur Warna (C1–C4, CIELAB &amp; CIEDE2000)</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {(['C1', 'C2', 'C3', 'C4'] as const).map((code) => {
                 const cf = profile.color_features[code];
@@ -164,7 +258,7 @@ export function FeaturesPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={colorChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E7EBF0" />
-                      <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#788596' }} />
+                      <XAxis dataKey="hex" tick={{ fontSize: 10, fill: '#788596' }} />
                       <YAxis unit="%" tick={{ fontSize: 11, fill: '#788596' }} />
                       <Tooltip />
                       <Bar dataKey="pct" radius={[4, 4, 0, 0]}>
@@ -178,36 +272,60 @@ export function FeaturesPage() {
               </div>
 
               <div className="card p-5 overflow-x-auto">
-                <h3 className="text-sm font-semibold text-[#263445] mb-1">Palet & 3 Kandidat Kode Digital (C001–C035)</h3>
+                <h3 className="text-sm font-semibold text-[#263445] mb-1">Komposisi Warna pada Gambar &amp; Padanan Benang ModulLidi (C001–C035)</h3>
                 <p className="text-[11px] text-[#788596] mb-3">
-                  Catatan: Kandidat kode digital berdasarkan jarak CIEDE2000, bukan verifikasi warna benang fisik.
+                  Nama warna dihitung dinamis dari koordinat CIELAB (ΔE00). Padanan kode benang berbasis jarak CIEDE2000 terdekat, tetap perlu dicocokkan dengan benang fisik.
                 </p>
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-[#E7EBF0] text-[#788596]">
                     <tr>
-                      <th className="py-1.5 pr-3">Warna</th>
-                      <th className="py-1.5 pr-3">Peran</th>
-                      <th className="py-1.5 pr-3">Luas</th>
-                      <th className="py-1.5 pr-3">ΔE00</th>
-                      <th className="py-1.5">3 Kandidat Digital</th>
+                      <th className="py-1.5 pr-3">Warna pada Gambar</th>
+                      <th className="py-1.5 pr-3">Peran Warna</th>
+                      <th className="py-1.5 pr-3">Porsi Bidang Kain</th>
+                      <th className="py-1.5 pr-3">Beda Warna (ΔE00)</th>
+                      <th className="py-1.5">3 Padanan Benang ModulLidi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E7EBF0]">
-                    {profile.palette.map((c: any) => (
-                      <tr key={c.color_index}>
-                        <td className="py-2 pr-3 flex items-center gap-2">
-                          <span className="w-3.5 h-3.5 rounded border border-[#E7EBF0] shrink-0" style={{ backgroundColor: c.hex }} />
-                          <span className="font-medium text-[#263445]">{c.name}</span>
-                          <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
-                        </td>
-                        <td className="py-2 pr-3 capitalize">{c.role}</td>
-                        <td className="py-2 pr-3">{(c.area_ratio * 100).toFixed(2)}%</td>
-                        <td className="py-2 pr-3">{c.delta_e00_to_dominant.toFixed(2)}</td>
-                        <td className="py-2 text-[11px] font-mono text-[#546476]">
-                          {(c.digital_candidates || []).map((k: any) => `${k.code} ${k.name || ''} (${k.delta_e00.toFixed(1)})`).join(', ')}
-                        </td>
-                      </tr>
-                    ))}
+                    {profile.palette.map((c: any) => {
+                      const roleLabel =
+                        c.role === 'dominant' ? 'Warna Utama' : c.role === 'accent' ? 'Warna Aksen' : 'Warna Tambahan';
+                      return (
+                        <tr key={c.color_index}>
+                          <td className="py-2 pr-3">
+                            <div className="flex items-center gap-2">
+                              <span className="w-4 h-4 rounded border border-[#D4DCE6] shrink-0" style={{ backgroundColor: c.hex }} />
+                              <div className="leading-tight">
+                                <div className="font-semibold text-[#263445]">{c.color_name || '-'}</div>
+                                <div className="font-mono text-[10px] text-[#788596]">{c.hex}</div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-2 pr-3 text-[#263445]">{roleLabel}</td>
+                          <td className="py-2 pr-3 font-medium">{(c.area_ratio * 100).toFixed(2)}%</td>
+                          <td className="py-2 pr-3 font-mono">{c.delta_e00_to_dominant.toFixed(2)}</td>
+                          <td className="py-2 text-[11px] text-[#546476]">
+                            <div className="flex flex-wrap gap-1.5">
+                              {(c.digital_candidates || []).map((k: any) => (
+                                <span
+                                  key={k.code}
+                                  title={`${k.code} — ${k.color_name || ''} (${k.hex}) • ΔE00 = ${k.delta_e00.toFixed(2)}`}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F7F8FA] border border-[#E7EBF0]"
+                                >
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-sm border border-[#D4DCE6] shrink-0"
+                                    style={{ backgroundColor: k.hex }}
+                                  />
+                                  <span className="font-mono font-semibold text-[#39877F]">{k.code}</span>
+                                  {k.color_name && <span className="text-[#263445] font-medium">{k.color_name}</span>}
+                                  <span className="font-mono text-[10px] text-[#788596]">(ΔE {k.delta_e00.toFixed(1)})</span>
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -216,11 +334,11 @@ export function FeaturesPage() {
 
           {/* Provenance Card */}
           <div className="card p-5 text-xs space-y-2">
-            <h3 className="text-sm font-semibold text-[#263445]">Provenance (PROV-O) & Konsistensi</h3>
+            <h3 className="text-sm font-semibold text-[#263445]">Asal-Usul Data (PROV-O) &amp; Konsistensi</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[#546476]">
-              <div>Activity ID: <span className="font-mono text-[#263445]">{profile.provenance.activity_id}</span></div>
-              <div>Agent: <span className="font-mono text-[#263445]">{profile.provenance.agent_id}</span></div>
-              <div>Config: <span className="font-mono text-[#263445]">v{profile.configuration_version} ({profile.provenance.config_hash})</span></div>
+              <div>ID Aktivitas: <span className="font-mono text-[#263445]">{profile.provenance.activity_id}</span></div>
+              <div>Agen Ekstraksi: <span className="font-mono text-[#263445]">{profile.provenance.agent_id}</span></div>
+              <div>Konfigurasi: <span className="font-mono text-[#263445]">v{profile.configuration_version} ({profile.provenance.config_hash})</span></div>
             </div>
             <div className="text-[#788596]">{profile.status_reason}</div>
           </div>
