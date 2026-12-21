@@ -222,6 +222,89 @@ def _estimate_pitch_recall(
     return round(best, 3) if best else None
 
 
+def _nearest_lab(lab: np.ndarray, centers_lab: np.ndarray) -> np.ndarray:
+    out = np.empty(len(lab), dtype=np.int32)
+    for s in range(0, len(lab), 262144):
+        chunk = lab[s : s + 262144]
+        out[s : s + 262144] = np.argmin(((chunk[:, None, :] - centers_lab[None]) ** 2).sum(2), axis=1)
+    return out
+
+
+def _quantize_flat_colors(
+    rgb: np.ndarray,
+    flat_tol: int = 30,
+    merge_de00: float = 6.0,
+    min_frac: float = 0.0003,
+    max_colors: int = 16,
+) -> np.ndarray | None:
+    """Snap a compressed/resampled flat-color design (e.g. WhatsApp JPEG) back to its few true colors.
+
+    True colors are taken from the modes of pixels inside flat regions (edge pixels carry jpeg/antialias
+    blends), deduplicated with CIEDE2000; every pixel is then assigned to its nearest true color.
+    Returns None when the image has too few flat regions to be a flat-color design (e.g. a photo).
+    """
+    from skimage.color import deltaE_ciede2000, rgb2lab
+
+    h, w = rgb.shape[:2]
+    f = rgb.astype(np.int16)
+    dx = np.abs(f[:, 1:] - f[:, :-1]).sum(axis=2)
+    dy = np.abs(f[1:] - f[:-1]).sum(axis=2)
+    d = np.zeros((h, w), dtype=np.int16)
+    d[:, 1:] = np.maximum(d[:, 1:], dx)
+    d[:, :-1] = np.maximum(d[:, :-1], dx)
+    d[1:] = np.maximum(d[1:], dy)
+    d[:-1] = np.maximum(d[:-1], dy)
+    flat = d <= flat_tol
+    if flat.mean() < 0.15:
+        return None
+
+    pure = rgb[flat]
+    key = ((pure[:, 0] >> 3).astype(np.int32) << 10) | ((pure[:, 1] >> 3).astype(np.int32) << 5) | (pure[:, 2] >> 3)
+    cnt = np.bincount(key, minlength=1 << 15)
+    sums = np.stack([np.bincount(key, weights=pure[:, c].astype(np.float64), minlength=1 << 15) for c in range(3)], axis=1)
+    bins = np.flatnonzero(cnt >= max(20, min_frac * len(pure)))
+    if len(bins) == 0:
+        return None
+    bins = bins[np.argsort(-cnt[bins])]
+    means = sums[bins] / cnt[bins, None]
+    labs = rgb2lab(means[None] / 255.0)[0]
+
+    picked: list[int] = []
+    for i in range(len(bins)):
+        if picked and float(np.min(deltaE_ciede2000(labs[picked], np.repeat(labs[i : i + 1], len(picked), axis=0)))) < merge_de00:
+            continue
+        picked.append(i)
+        if len(picked) >= max_colors:
+            break
+
+    # refine each center with the flat pixels that belong to it
+    clab = labs[picked]
+    plab = rgb2lab(pure[None] / 255.0)[0]
+    lbl = _nearest_lab(plab, clab)
+    close = np.linalg.norm(plab - clab[lbl], axis=1) < 10.0
+    centers = np.array(
+        [pure[(lbl == k) & close].mean(axis=0) if np.any((lbl == k) & close) else means[picked[k]] for k in range(len(picked))]
+    )
+    weights = np.array([np.sum((lbl == k) & close) for k in range(len(picked))], dtype=np.float64) + 1.0
+
+    # refinement can pull two centers together: merge pairs that ended up closer than merge_de00
+    while len(centers) > 1:
+        clab = rgb2lab(np.clip(centers, 0, 255)[None] / 255.0)[0]
+        dm = np.array([[deltaE_ciede2000(clab[i], clab[j]) if i < j else np.inf for j in range(len(clab))] for i in range(len(clab))])
+        i, j = divmod(int(np.argmin(dm)), len(clab))
+        if dm[i, j] >= merge_de00:
+            break
+        keep, drop = (i, j) if weights[i] >= weights[j] else (j, i)
+        weights[keep] += weights[drop]
+        centers = np.delete(centers, drop, axis=0)
+        weights = np.delete(weights, drop)
+
+    centers = np.clip(np.round(centers), 0, 255).astype(np.uint8)
+    clab = rgb2lab(centers[None] / 255.0)[0]
+    lbl_all = _nearest_lab(rgb2lab(rgb / 255.0).reshape(-1, 3), clab)
+    return centers[lbl_all].reshape(h, w, 3)
+
+
 def recover_grid(
     cropped_rgba: np.ndarray,
     foreground_mask: np.ndarray,
@@ -323,7 +406,33 @@ def recover_grid(
         mean_u = float(np.mean(grid_uniformity))
         method = "pixel_grid_no_lattice"
 
-    if method == "pixel_grid_no_lattice":
+    # compressed flat-color design (jpeg/whatsapp) with no recoverable lattice: snap colors, then read per pixel
+    if (
+        method not in ("raw_1px_motif_grid", "pixel_grid_no_lattice")
+        and (uncertain_ratio > u_max or grid_u_score < 0.5)
+        and h * w <= 4_000_000
+    ):
+        snapped = _quantize_flat_colors(cropped_rgba[:, :, :3])
+        if snapped is not None:
+            snapped_rgba = cropped_rgba.copy()
+            snapped_rgba[:, :, :3] = snapped
+            grid_rgb, grid_active, grid_uncertain, grid_uniformity = _evaluate_grid(
+                snapped_rgba, foreground_mask, 1.0, 1.0, u_thresh
+            )
+            est_h = est_w = 1.0
+            grid_u_score = float(np.mean(~grid_uncertain))
+            uncertain_ratio = float(np.mean(grid_uncertain))
+            mean_u = float(np.mean(grid_uniformity))
+            method = "pixel_grid_quantized"
+
+    if method == "pixel_grid_quantized":
+        status = "approximate"
+        reason = (
+            "Gambar terkompresi (mis. JPEG/WhatsApp) tanpa kisi kotak yang terbaca; warna dikembalikan ke warna "
+            "datar utamanya lalu setiap piksel dibaca sebagai satu sel. Jumlah sel mengikuti resolusi gambar, "
+            "bukan jumlah helai asli."
+        )
+    elif method == "pixel_grid_no_lattice":
         status = "approximate"
         reason = (
             "Gambar berwarna tegas tanpa satu kisi kotak yang konsisten; setiap piksel dibaca sebagai satu sel "

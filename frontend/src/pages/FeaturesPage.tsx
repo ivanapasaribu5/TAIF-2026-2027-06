@@ -59,6 +59,7 @@ export function FeaturesPage() {
 
   const colorChartData = (profile?.palette || []).map((p: any) => ({
     hex: p.hex,
+    label: `${p.color_name || p.name || '-'} (${p.hex})`,
     pct: Number((p.area_ratio * 100).toFixed(2)),
     role: p.role,
   }));
@@ -258,9 +259,9 @@ export function FeaturesPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={colorChartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E7EBF0" />
-                      <XAxis dataKey="hex" tick={{ fontSize: 10, fill: '#788596' }} />
+                      <XAxis dataKey="label" tick={{ fontSize: 9, fill: '#788596' }} interval={0} />
                       <YAxis unit="%" tick={{ fontSize: 11, fill: '#788596' }} />
-                      <Tooltip />
+                      <Tooltip formatter={(v: any) => [`${v}%`, 'Porsi']} />
                       <Bar dataKey="pct" radius={[4, 4, 0, 0]}>
                         {colorChartData.map((entry: any, idx: number) => (
                           <Cell key={idx} fill={entry.hex} stroke="#E7EBF0" />
@@ -296,7 +297,7 @@ export function FeaturesPage() {
                             <div className="flex items-center gap-2">
                               <span className="w-4 h-4 rounded border border-[#D4DCE6] shrink-0" style={{ backgroundColor: c.hex }} />
                               <div className="leading-tight">
-                                <div className="font-semibold text-[#263445]">{c.color_name || '-'}</div>
+                                <div className="font-semibold text-[#263445]">{c.color_name || c.name || '-'}</div>
                                 <div className="font-mono text-[10px] text-[#788596]">{c.hex}</div>
                               </div>
                             </div>
@@ -318,6 +319,7 @@ export function FeaturesPage() {
                                   />
                                   <span className="font-mono font-semibold text-[#39877F]">{k.code}</span>
                                   {k.color_name && <span className="text-[#263445] font-medium">{k.color_name}</span>}
+                                  <span className="font-mono text-[10px] text-[#788596]">{k.hex}</span>
                                   <span className="font-mono text-[10px] text-[#788596]">(ΔE {k.delta_e00.toFixed(1)})</span>
                                 </span>
                               ))}

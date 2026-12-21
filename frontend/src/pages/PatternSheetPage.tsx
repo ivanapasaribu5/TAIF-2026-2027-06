@@ -356,13 +356,13 @@ export function PatternSheetPage() {
                     }
                   >
                     <span className="w-4 h-4 rounded border border-[#D4DCE6] shrink-0" style={{ backgroundColor: c.hex }} />
-                    <span className="font-semibold text-[#263445]">{c.color_name || c.name || c.hex}</span>
+                    <span className="font-semibold text-[#263445]">{c.color_name || c.name || '-'}</span>
                     <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
                     <span className="text-[#546476]">{(c.area_ratio * 100).toFixed(1)}%</span>
                     {c.digital_candidates?.[0] && (
                       <span className="text-[10px] font-mono text-[#39877F]">
                         ≈ {c.digital_candidates[0].code}
-                        {c.digital_candidates[0].color_name ? ` (${c.digital_candidates[0].color_name})` : ''}
+                        {` (${[c.digital_candidates[0].color_name, c.digital_candidates[0].hex].filter(Boolean).join(' ')})`}
                       </span>
                     )}
                   </div>

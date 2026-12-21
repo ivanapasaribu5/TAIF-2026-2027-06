@@ -521,10 +521,13 @@ export function LandingPage() {
                                   className="w-3 h-3 rounded-sm border border-[#D4DCE6] shrink-0"
                                   style={{ backgroundColor: c.hex }}
                                 />
-                                <span className="text-[#263445] font-medium">{c.color_name || c.hex}</span>
+                                <span className="text-[#263445] font-medium">{c.color_name || '-'}</span>
                                 <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
                                 {c.top_candidate && (
-                                  <span className="text-[#39877F] font-mono">≈{c.top_candidate}</span>
+                                  <span className="text-[#39877F] font-mono">
+                                    ≈{c.top_candidate}
+                                    {c.top_candidate_name ? ` ${c.top_candidate_name}` : ''}
+                                  </span>
                                 )}
                               </span>
                             ))}
@@ -822,6 +825,9 @@ export function LandingPage() {
                                     </span>
                                     {c.top_candidate_name && (
                                       <span className="font-medium text-[#263445]">{c.top_candidate_name}</span>
+                                    )}
+                                    {c.top_candidate_hex && (
+                                      <span className="font-mono text-[10px] text-[#788596]">{c.top_candidate_hex}</span>
                                     )}
                                     {simLabel && (
                                       <span className="text-[11px] text-[#546476]">• {simLabel}</span>

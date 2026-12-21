@@ -161,7 +161,9 @@ export function InspectorPage() {
                             width={gr.cell_width_px}
                             height={gr.cell_height_px}
                             fill={pal?.hex || '#E7EBF0'}
-                          />
+                          >
+                            {pal && <title>{`${pal.color_name || pal.name || '-'} (${pal.hex})`}</title>}
+                          </rect>
                         );
                       })
                     )}
@@ -369,7 +371,7 @@ export function InspectorPage() {
                         className="w-4 h-4 rounded border border-[#E7EBF0] shrink-0"
                         style={{ backgroundColor: c.hex }}
                       />
-                      <span className="font-medium text-[#263445]">{c.name}</span>
+                      <span className="font-medium text-[#263445]">{c.color_name || c.name || '-'}</span>
                       <span className="font-mono text-[10px] text-[#788596]">{c.hex}</span>
                       <span className="text-[10px] text-[#788596]">({c.role})</span>
                     </div>

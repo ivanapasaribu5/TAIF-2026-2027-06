@@ -373,12 +373,14 @@ def _render_fabric_layout_diagram(guide: WeaverGuide) -> bytes | None:
     rgb_map = {y.color_index: y.rgb for y in guide.yarns}
     default_rgb = (168, 90, 82)
 
-    img_w = 240
     img_h = 520
     margin_right = 46
     margin_tb = 14
-    fabric_w = img_w - margin_right - 8
     fabric_h = img_h - 2 * margin_tb
+    # keep the design's own proportions so the motif is not stretched
+    fabric_w = int(round((fabric_h - 24) * cols / max(1, rows)))
+    fabric_w = max(60, min(fabric_w, 420))
+    img_w = fabric_w + margin_right + 8
 
     canvas = Image.new("RGB", (img_w, img_h), (255, 255, 255))
     draw = ImageDraw.Draw(canvas)
@@ -390,7 +392,11 @@ def _render_fabric_layout_diagram(guide: WeaverGuide) -> bytes | None:
     mask_unset = np.all(small == 0, axis=2) & (~np.isin(grid, [ci for ci, rgb in rgb_map.items() if rgb == (0, 0, 0)]))
     small[mask_unset] = default_rgb
 
-    fabric_img = Image.fromarray(small, mode="RGB").resize((fabric_w, fabric_h - 24), Image.Resampling.NEAREST)
+    # shrinking a large pixel grid with nearest drops thin motif lines; box-average keeps them visible
+    shrink = rows > (fabric_h - 24) or cols > fabric_w
+    fabric_img = Image.fromarray(small, mode="RGB").resize(
+        (fabric_w, fabric_h - 24), Image.Resampling.BOX if shrink else Image.Resampling.NEAREST
+    )
     # Top & bottom fringe (U1, U2)
     fringe_h = 12
     x0 = 4
@@ -1135,7 +1141,7 @@ def generate_pattern_sheet_pdf(
             teknik_s = f"Sungkit Lajur {sec.lajur_letter}"
             sung_y = yarn_by_idx.get(lt_m.sungkit_colors[0]) if lt_m and lt_m.sungkit_colors else None
             das_y = yarn_by_idx.get(lt_m.dasar_color) if lt_m else (guide.yarns[0] if guide.yarns else None)
-            pakan_s = f"{sung_y.code} {sung_y.name} (sungkit) + {das_y.code if das_y else 'W1'} (dasar)" if sung_y else (f"{das_y.code} {das_y.name}" if das_y else "W1")
+            pakan_s = f"{sung_y.code} {sung_y.name} {sung_y.hex} (sungkit) + {f'{das_y.code} {das_y.name} {das_y.hex}' if das_y else 'W1'} (dasar)" if sung_y else (f"{das_y.code} {das_y.name} {das_y.hex}" if das_y else "W1")
             lidi_s = f"{lt_m.total_lidi} lidi" if lt_m else "Sesuai pola"
             prep_txt = f"1. Tanam lidi Lajur {sec.lajur_letter} di belakang sisir sesuai tabel Penanaman Lidi.<br/>2. Siapkan hasoli benang sungkit dan pakan dasar.<br/>3. Tenun 2 baris polos sebagai garis awal."
             step_txt = f"1. Kerjakan baris sesuai tabel Tenun per Baris Lajur {sec.lajur_letter} ({sec.rows} baris total).<br/>2. Centang kotak pengulangan setiap unit selesai.<br/>3. Tenun 2 baris polos sebagai garis akhir."
@@ -1144,7 +1150,7 @@ def generate_pattern_sheet_pdf(
         else:
             y = yarn_by_idx.get(sec.color_index) if sec.color_index is not None else (guide.yarns[0] if guide.yarns else None)
             teknik_s = f"Polos {y.code}" if y else "Polos"
-            pakan_s = f"{y.code} {y.name}" if y else "W1"
+            pakan_s = f"{y.code} {y.name} {y.hex}" if y else "W1"
             lidi_s = "Tidak ada"
             prep_txt = f"1. Siapkan hasoli berisi pakan {pakan_s}."
             step_txt = f"1. Tenun polos: buka mulut lungsi, masukkan pakan {y.code if y else 'W1'}, rapatkan dengan balobas.<br/>2. Ulangi bergantian sampai {_format_num_id(sec.rows)} baris (±{_format_num_id(sec_len, 1)} cm)."
