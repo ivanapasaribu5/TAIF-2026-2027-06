@@ -15,15 +15,15 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
-from ulograph.kg_pipeline import DATA, UloGraphKG
-from ulograph.models import (
+from ulograph.knowledge_graph.pipeline import DATA, UloGraphKG
+from ulograph.domain.models import (
     ProductionScaleParams,
     RecoverabilityStatus,
     WorksheetInfoSource,
     WorksheetRecord,
     WorksheetSectionTrace,
 )
-from ulograph.weaving_plan import (
+from ulograph.worksheet.weaving_plan import (
     LajurPlan,
     SectionSpec,
     WeavingPlan,
@@ -1483,18 +1483,25 @@ def _safe_status(val: str | None) -> RecoverabilityStatus | None:
 def generate_worksheet_pdf(
     kg: UloGraphKG,
     design_id: str,
-    output_dir: Path = Path("data/output/worksheets"),
+    output_dir: Path = Path("data/outputs/worksheets"),
     config_path: Path = Path("configs/params_v1.yaml"),
     scale_override: ProductionScaleParams | None = None,
+    yarn_palette_codes: list[str] | None = None,
     commit_to_kg: bool = True,
 ) -> tuple[WorksheetRecord, Path, Path]:
     """Hasilkan PDF 11 halaman berversi, berkas trace_iri JSON, dan simpan WorksheetDraft ke Oxigraph."""
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     config_version = str(cfg.get("config_version", "v1"))
     scale = scale_override or ProductionScaleParams(**cfg["worksheet_defaults"])
+    palette_path = Path(cfg.get("domain", {}).get("palette_reference", {}).get("file", "configs/palette_ditenun.json"))
 
     bundle = kg.fetch_worksheet_bundle(design_id)
-    plan = build_weaving_plan(bundle, scale)
+    plan = build_weaving_plan(
+        bundle,
+        scale,
+        yarn_palette_codes=yarn_palette_codes,
+        palette_path=palette_path,
+    )
     header = bundle["header"]
 
     ws_version, prev_iri = _next_ws_version(kg, design_id, output_dir)

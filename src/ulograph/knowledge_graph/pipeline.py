@@ -13,7 +13,7 @@ import pyoxigraph as ox
 import pyshacl
 from rdflib import BNode, Dataset, Graph, Literal as RDFLiteral, Namespace, RDF, RDFS, URIRef, XSD
 
-from ulograph.models import (
+from ulograph.domain.models import (
     ClaimStatus,
     CulturalClaim,
     DesignVerification,
@@ -151,7 +151,12 @@ def load_claims_from_corpus(claims_path: Path) -> tuple[list[CulturalClaim], int
                     category=_slug(str(item.get("topic") or item.get("category") or "umum")).lower(),
                     statement=stmt,
                     origin=str(item.get("origin") or "Ulospedia"),
+                    context_ceremony=item.get("context_ceremony"),
+                    context_group=item.get("context_group"),
+                    context_place=item.get("context_place"),
                     status=ClaimStatus(item.get("status", "Tercatat")),
+                    evidences=item.get("evidences") or [],
+                    assessments=item.get("assessments") or [],
                 )
             )
         return claims, skipped_out_of_scope
@@ -164,10 +169,10 @@ class UloGraphKG:
 
     def __init__(
         self,
-        store_dir: Path = Path("data/output/oxigraph_db"),
-        schema_path: Path = Path("kg_assets/schema.ttl"),
-        shapes_path: Path = Path("kg_assets/shapes.shacl.ttl"),
-        reports_dir: Path = Path("data/output/shacl_reports"),
+        store_dir: Path = Path("data/outputs/oxigraph_db"),
+        schema_path: Path = Path("knowledge_graph_assets/ontology/schema.ttl"),
+        shapes_path: Path = Path("knowledge_graph_assets/validation/shapes.shacl.ttl"),
+        reports_dir: Path = Path("data/outputs/shacl_reports"),
     ) -> None:
         self.store_dir = store_dir
         self.schema_path = schema_path
@@ -653,7 +658,7 @@ class UloGraphKG:
             rows.append(row)
         return rows
 
-    def export_rdf(self, export_dir: Path = Path("data/output/exports_rdf"), stem: str = "ulograph_kg") -> tuple[Path, Path]:
+    def export_rdf(self, export_dir: Path = Path("data/outputs/exports_rdf"), stem: str = "ulograph_knowledge_graph") -> tuple[Path, Path]:
         """Ekspor seluruh KG ke .trig (ber-named graph) dan .ttl (union) berversi."""
         trig_path = _next_versioned_path(export_dir, stem, ".trig")
         ttl_path = trig_path.with_suffix(".ttl")
@@ -700,7 +705,7 @@ class UloGraphKG:
     def fetch_worksheet_bundle(
         self,
         design_id: str,
-        queries_dir: Path = Path("kg_assets/queries/worksheet"),
+        queries_dir: Path = Path("knowledge_graph_assets/queries/worksheet"),
     ) -> dict[str, Any]:
         """Ambil seluruh data satu desain (versi FeatureProfile terbaru) dari Oxigraph bebas Cartesian product."""
         safe_id = design_id.replace("\\", "\\\\").replace('"', '\\"')

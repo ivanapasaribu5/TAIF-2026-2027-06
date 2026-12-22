@@ -6,7 +6,7 @@ Prinsip:
   dan menghasilkan configs/palette_ditenun.json.
 - Membaca seed_characteristics.py (karakteristik visual Harungguan, Sadum, Puca) dan folder fisik
   Ulospedia (otomatis mengenali .json, .csv, .txt, serta .vue) lalu menghasilkan draf awal
-  data/claims/corpus_claims.json berstatus 'Tercatat' (asal 'Ulospedia').
+  data/inputs/claims/corpus_claims.json berstatus 'Tercatat' (asal 'Ulospedia').
 """
 
 from __future__ import annotations
@@ -317,7 +317,7 @@ def ingest_local_data(external_dir: Path, palette_out: Path, claims_out: Path) -
         characteristics = parse_seed_characteristics(seed_char_matches[0])
         print(f"[OK] {seed_char_matches[0].name} terbaca ({len(characteristics)} jenis ulos prioritas)")
 
-    # 3. Ulospedia: scan .json, .csv, .txt, .vue -> data/claims/corpus_claims.json
+    # 3. Ulospedia: scan .json, .csv, .txt, .vue -> data/inputs/claims/corpus_claims.json
     ulospedia_dir = external_dir / "ulospedia"
     claims: list[dict[str, Any]] = []
     if ulospedia_dir.exists():
@@ -344,7 +344,7 @@ def main() -> int:
     )
     parser.add_argument("--external-dir", type=Path, default=Path("data/external"))
     parser.add_argument("--palette-out", type=Path, default=Path("configs/palette_ditenun.json"))
-    parser.add_argument("--claims-out", type=Path, default=Path("data/claims/corpus_claims.json"))
+    parser.add_argument("--claims-out", type=Path, default=Path("data/inputs/claims/corpus_claims.json"))
     args = parser.parse_args()
     ingest_local_data(args.external_dir, args.palette_out, args.claims_out)
     return 0

@@ -59,7 +59,7 @@ dev = [
 ]
 
 [project.scripts]
-ulograph = "ulograph.cli:main"
+ulograph = "ulograph.interfaces.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

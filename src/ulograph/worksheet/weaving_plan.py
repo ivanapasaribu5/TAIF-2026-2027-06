@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from ulograph.models import ProductionScaleParams
+from ulograph.domain.models import ProductionScaleParams
 
 
 @dataclass
@@ -409,7 +409,49 @@ def _make_motif_section(
     )
 
 
-def build_weaving_plan(bundle: dict[str, Any], scale: ProductionScaleParams) -> WeavingPlan:
+def _resolve_ditenun_palette_codes(
+    codes: list[str],
+    palette_path: Path,
+) -> list[YarnItem]:
+    """Resolusi kode warna DiTenun (C001-C035) dari configs/palette_ditenun.json ke YarnItem nyata."""
+    if not codes or not palette_path.exists():
+        return []
+    raw = json.loads(palette_path.read_text(encoding="utf-8"))
+    by_code = {str(c["code"]).upper(): c for c in raw.get("colors", [])}
+    role_hints = [
+        "Lungsi badan, pakan dasar (kode DiTenun)",
+        "Lungsi tepi kiri dan kanan (kode DiTenun)",
+        "Garis tepi, pakan sungkit motif (kode DiTenun)",
+        "Lajur pembatas / aksen tambahan (kode DiTenun)",
+    ]
+    resolved: list[YarnItem] = []
+    for idx, code in enumerate(codes[:6], start=1):
+        entry = by_code.get(str(code).strip().upper())
+        if not entry:
+            continue
+        hx = str(entry["hex"])
+        hint = role_hints[idx - 1] if idx - 1 < len(role_hints) else "Benang aksen (kode DiTenun)"
+        resolved.append(
+            YarnItem(
+                code=f"W{idx}",
+                name=f"{hex_to_color_name_id(hx)} ({entry['code']})",
+                hex_code=hx,
+                usage=hint,
+                warp_threads=0,
+                warp_length_m=0.0,
+                weft_rows=0,
+                is_digital_fallback=False,
+            )
+        )
+    return resolved
+
+
+def build_weaving_plan(
+    bundle: dict[str, Any],
+    scale: ProductionScaleParams,
+    yarn_palette_codes: list[str] | None = None,
+    palette_path: Path = Path("configs/palette_ditenun.json"),
+) -> WeavingPlan:
     """Bangun objek WeavingPlan deterministik dari bundle Oxigraph + grid.json + parameter ukuran."""
     header = bundle["header"]
     palette = bundle.get("palette", [])
@@ -446,15 +488,24 @@ def build_weaving_plan(bundle: dict[str, Any], scale: ProductionScaleParams) -> 
                 )
             )
     else:
-        notes.append(
-            "Desain berasal dari Modul Lidi (fitur warna C1-C4 berstatus not_applicable). "
-            "Kode W1-W3 adalah warna visualisasi digital sementara; padanan benang dipilih penenun."
-        )
-        yarns = [
-            YarnItem("W1", "Merah bata (digital)", "#9E4B45", "Lungsi badan, pakan dasar (visualisasi)", 0, 0.0, 0, True),
-            YarnItem("W2", "Abu-abu gelap (digital)", "#475569", "Lungsi tepi kiri dan kanan (asumsi)", 0, 0.0, 0, True),
-            YarnItem("W3", "Krem (digital)", "#FFF1B8", "Garis tepi, pakan sungkit motif (visualisasi)", 0, 0.0, 0, True),
-        ]
+        resolved_yarns = _resolve_ditenun_palette_codes(yarn_palette_codes or [], palette_path)
+        if resolved_yarns:
+            codes_str = ", ".join(str(c).upper() for c in (yarn_palette_codes or []))
+            notes.append(
+                f"Desain berasal dari Modul Lidi (fitur warna C1-C4 berstatus not_applicable). "
+                f"Palet benang W1-W{len(resolved_yarns)} menggunakan kode warna resmi DiTenun ({codes_str}) dari {palette_path.as_posix()}."
+            )
+            yarns = resolved_yarns
+        else:
+            notes.append(
+                "Desain berasal dari Modul Lidi (fitur warna C1-C4 berstatus not_applicable). "
+                "Kode W1-W3 adalah warna visualisasi digital sementara; padanan benang dipilih penenun."
+            )
+            yarns = [
+                YarnItem("W1", "Merah bata (digital)", "#9E4B45", "Lungsi badan, pakan dasar (visualisasi)", 0, 0.0, 0, True),
+                YarnItem("W2", "Abu-abu gelap (digital)", "#475569", "Lungsi tepi kiri dan kanan (asumsi)", 0, 0.0, 0, True),
+                YarnItem("W3", "Krem (digital)", "#FFF1B8", "Garis tepi, pakan sungkit motif (visualisasi)", 0, 0.0, 0, True),
+            ]
 
     base_yarn = yarns[0]
     edge_yarn = yarns[1] if len(yarns) >= 2 else yarns[0]

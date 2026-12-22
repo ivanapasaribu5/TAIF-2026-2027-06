@@ -18,34 +18,27 @@ dist/
 build/
 .pytest_cache/
 
-# Data mentah berukuran besar & keluaran tergenerasi
+# 1. Sumber mentah read-only berukuran besar (lokal)
 data/external/*
 !data/external/.gitkeep
 
-data/group_a/*
-!data/group_a/.gitkeep
-!data/group_a/manifest_a.csv
+# 2. Input kerja (hanya manifest, metadata ringan, dan korpus klaim yang di-commit)
+data/inputs/group_a/*
+!data/inputs/group_a/.gitkeep
+!data/inputs/group_a/manifest_a.csv
 
-data/group_b/*
-!data/group_b/.gitkeep
-!data/group_b/metadata_b.json
-!data/group_b/weaver_verification.csv
+data/inputs/group_b/*
+!data/inputs/group_b/.gitkeep
+!data/inputs/group_b/metadata_b.json
+!data/inputs/group_b/weaver_verification.csv
 
-data/output/*
-!data/output/.gitkeep
-data/output/profiles/*
-!data/output/profiles/.gitkeep
-data/output/artifacts/*
-!data/output/artifacts/.gitkeep
-data/output/grids/*
-!data/output/grids/.gitkeep
-data/output/oxigraph_db/*
-!data/output/oxigraph_db/.gitkeep
-data/output/exports_rdf/*
-!data/output/exports_rdf/.gitkeep
-data/output/shacl_reports/*
-!data/output/shacl_reports/.gitkeep
-data/output/worksheets/*
-!data/output/worksheets/.gitkeep
-data/output/*.duckdb
-data/output/*.duckdb.wal
+# 3. Seluruh keluaran tergenerasi sistem
+data/outputs/*
+!data/outputs/runs/
+!data/outputs/selftest/
+data/outputs/runs/*
+!data/outputs/runs/.gitkeep
+data/outputs/selftest/*
+!data/outputs/selftest/.gitkeep
+data/outputs/*.duckdb
+data/outputs/*.duckdb.wal

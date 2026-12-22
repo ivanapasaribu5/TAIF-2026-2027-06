@@ -11,8 +11,8 @@ import numpy as np
 from skimage.color import deltaE_ciede2000, rgb2lab
 from sklearn.cluster import MiniBatchKMeans
 
-from ulograph.extract_struct import FileInspection
-from ulograph.models import (
+from ulograph.extraction.struct import FileInspection
+from ulograph.domain.models import (
     ColorFeatures,
     ColorSwatchItem,
     FeatureMeasurement,

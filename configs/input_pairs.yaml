@@ -1,0 +1,127 @@
+# configs/input_pairs.yaml
+# Ganti nilai `active_pair` di bawah ini untuk memilih pasangan data tanpa mengubah kode.
+active_pair: nyata_harungguan
+
+defaults:
+  output_root: "data/outputs/runs"
+  config_path: "configs/params_v1.yaml"
+  claims_file: "data/inputs/claims/corpus_claims.json"
+  extra_claims_file: null
+  weaver_verification_csv: "data/inputs/group_b/weaver_verification.csv"
+
+pairs:
+  # Pasangan 1: Data nyata Harungguan dari data/external/ModulLidi/data/harungguan/
+  nyata_harungguan:
+    description: "Data nyata Ulos Harungguan (motif asli DiTenun + klaim budaya terkurasi + verifikasi 2 penenun)"
+    design_id_prefix: "REAL-HAR"
+    design_name: "Ulos Harungguan 01"
+    ulos_type: "Harungguan"
+    module_function: "modul_lidi"
+    dataset_group: "B"
+    image_path: "data/external/ModulLidi/data/harungguan/harungguan01.png"
+    claims_file: "data/inputs/claims/corpus_claims.json"
+    extra_claims_file: null
+    yarn_palette_codes: ["C006", "C001", "C019"]
+    scale_params:
+      product_type: "selendang_ulos"
+      fabric_length_cm: 200.0
+      fabric_width_cm: 80.0
+      warp_density_per_cm: 12.0
+      weft_density_per_cm: 10.0
+      tie_allowance_cm: 30.0
+      end_fringe_cm: 6.0
+      plain_weft_between_sungkit: true
+      is_default_assumption: false
+
+  # Pasangan 2: Data nyata Sadum dari data/external/ModulLidi/data/sadum/
+  nyata_sadum:
+    description: "Data nyata Ulos Sadum (motif asli DiTenun + klaim budaya terkurasi + verifikasi 2 penenun)"
+    design_id_prefix: "REAL-SAD"
+    design_name: "Ulos Sadum 01"
+    ulos_type: "Sadum"
+    module_function: "modul_lidi"
+    dataset_group: "B"
+    image_path: "data/external/ModulLidi/data/sadum/sadum01.png"
+    claims_file: "data/inputs/claims/corpus_claims.json"
+    extra_claims_file: null
+    yarn_palette_codes: ["C007", "C001", "C018"]
+    scale_params:
+      product_type: "selendang_ulos"
+      fabric_length_cm: 200.0
+      fabric_width_cm: 85.0
+      warp_density_per_cm: 12.0
+      weft_density_per_cm: 10.0
+      tie_allowance_cm: 30.0
+      end_fringe_cm: 6.0
+      plain_weft_between_sungkit: true
+      is_default_assumption: false
+
+  # Pasangan 3: Data nyata Puca dari data/external/ModulLidi/data/puca/
+  nyata_puca:
+    description: "Data nyata Ulos Puca (motif asli DiTenun + klaim budaya terkurasi + verifikasi 2 penenun)"
+    design_id_prefix: "REAL-PUC"
+    design_name: "Ulos Puca 01"
+    ulos_type: "Puca"
+    module_function: "modul_lidi"
+    dataset_group: "B"
+    image_path: "data/external/ModulLidi/data/puca/puca01.png"
+    claims_file: "data/inputs/claims/corpus_claims.json"
+    extra_claims_file: null
+    yarn_palette_codes: ["C010", "C020", "C031"]
+    scale_params:
+      product_type: "sarung"
+      fabric_length_cm: 200.0
+      fabric_width_cm: 95.0
+      warp_density_per_cm: 12.0
+      weft_density_per_cm: 10.0
+      tie_allowance_cm: 30.0
+      end_fringe_cm: 6.0
+      plain_weft_between_sungkit: true
+      is_default_assumption: false
+
+  # Pasangan 4: Sampel uji Modul Lidi (opsional untuk uji cepat)
+  contoh_lidi:
+    description: "Sampel uji Modul Lidi 10x10 + korpus Ulospedia"
+    design_id_prefix: "ULOG-LIDI"
+    design_name: "Sampel Lidi Harungguan"
+    ulos_type: "Harungguan"
+    module_function: "modul_lidi"
+    dataset_group: "B"
+    image_path: "data/outputs/selftest/selftest_lidi.png"
+    synthetic_if_missing: "lidi_10x"
+    claims_file: "data/inputs/claims/corpus_claims.json"
+    extra_claims_file: null
+    yarn_palette_codes: ["C006", "C001", "C019"]
+    scale_params:
+      product_type: "sarung"
+      fabric_length_cm: 200.0
+      fabric_width_cm: 95.0
+      warp_density_per_cm: 12.0
+      weft_density_per_cm: 10.0
+      tie_allowance_cm: 30.0
+      end_fringe_cm: 6.0
+      plain_weft_between_sungkit: true
+      is_default_assumption: false
+
+  # Pasangan 5: Sampel uji Modul Pewarnaan (3 warna palet DiTenun: C001, C003=C005, C035)
+  contoh_pewarnaan:
+    description: "Sampel uji Modul Pewarnaan 3 warna palet DiTenun (C001, C003=C005, C035)"
+    design_id_prefix: "ULOG-COL"
+    design_name: "Sampel Pewarnaan Sadum"
+    ulos_type: "Sadum"
+    module_function: "modul_pewarnaan"
+    dataset_group: "B"
+    image_path: "data/outputs/selftest/selftest_color.png"
+    synthetic_if_missing: "color_3"
+    claims_file: "data/inputs/claims/corpus_claims.json"
+    extra_claims_file: null
+    scale_params:
+      product_type: "sarung"
+      fabric_length_cm: 200.0
+      fabric_width_cm: 95.0
+      warp_density_per_cm: 12.0
+      weft_density_per_cm: 10.0
+      tie_allowance_cm: 30.0
+      end_fringe_cm: 6.0
+      plain_weft_between_sungkit: true
+      is_default_assumption: false

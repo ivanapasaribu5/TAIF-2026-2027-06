@@ -6,9 +6,9 @@ import argparse
 import json
 from pathlib import Path
 
-from ulograph.extract_elements import run_extraction_pipeline
-from ulograph.kg_pipeline import UloGraphKG, load_claims_from_corpus
-from ulograph.models import (
+from ulograph.extraction.elements import run_extraction_pipeline
+from ulograph.knowledge_graph.pipeline import UloGraphKG, load_claims_from_corpus
+from ulograph.domain.models import (
     DesignVerification,
     FeatureProfile,
     ModuleFunction,
@@ -16,8 +16,8 @@ from ulograph.models import (
     WeaverCheck,
     WeaverDecision,
 )
-from ulograph.store_duckdb import DuckDBStore
-from ulograph.worksheet_pdf import generate_worksheet_pdf
+from ulograph.storage.duckdb_store import DuckDBStore
+from ulograph.worksheet.pdf_builder import generate_worksheet_pdf
 
 
 def _make_kg(args: argparse.Namespace) -> UloGraphKG:
@@ -154,10 +154,10 @@ def cmd_run_all(args: argparse.Namespace) -> None:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ulograph", description="Pipeline UloGraph (RM1 -> RM2 -> PDF 11 halaman)")
     p.add_argument("--config", default="configs/params_v1.yaml")
-    p.add_argument("--output-root", default="data/output")
-    p.add_argument("--duckdb", default="data/output/ulograph.duckdb")
-    p.add_argument("--oxigraph-dir", default="data/output/oxigraph_db")
-    p.add_argument("--reports-dir", default="data/output/shacl_reports")
+    p.add_argument("--output-root", default="data/outputs")
+    p.add_argument("--duckdb", default="data/outputs/ulograph.duckdb")
+    p.add_argument("--oxigraph-dir", default="data/outputs/oxigraph_db")
+    p.add_argument("--reports-dir", default="data/outputs/shacl_reports")
 
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -175,7 +175,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_ingest_profile)
 
     sp = sub.add_parser("kg-ingest-claims", help="Validasi SHACL & simpan korpus klaim budaya")
-    sp.add_argument("--claims", default="data/claims/corpus_claims.json")
+    sp.add_argument("--claims", default="data/inputs/claims/corpus_claims.json")
     sp.set_defaults(func=cmd_ingest_claims)
 
     sp = sub.add_parser("kg-verify", help="Catat verifikasi 2 penenun")
@@ -196,11 +196,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("worksheet", help="Hasilkan PDF 11 halaman & trace IRI JSON berversi")
     sp.add_argument("--design-id", required=True)
-    sp.add_argument("--output-dir", default="data/output/worksheets")
+    sp.add_argument("--output-dir", default="data/outputs/worksheets")
     sp.set_defaults(func=cmd_worksheet)
 
     sp = sub.add_parser("export-rdf", help="Ekspor KG Oxigraph ke .trig dan .ttl berversi")
-    sp.add_argument("--export-dir", default="data/output/exports_rdf")
+    sp.add_argument("--export-dir", default="data/outputs/exports_rdf")
     sp.set_defaults(func=cmd_export_rdf)
 
     sp = sub.add_parser("run-all", help="Jalankan alur penuh dari gambar sampai PDF 11 halaman")
@@ -210,7 +210,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--design-name", required=True)
     sp.add_argument("--module", required=True, choices=[m.value for m in ModuleFunction])
     sp.add_argument("--dataset-group", default="B", choices=["A", "B"])
-    sp.add_argument("--claims", default="data/claims/corpus_claims.json")
+    sp.add_argument("--claims", default="data/inputs/claims/corpus_claims.json")
     sp.set_defaults(func=cmd_run_all)
 
     return p

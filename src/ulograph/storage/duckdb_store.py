@@ -8,11 +8,11 @@ from typing import Any
 
 import duckdb
 
-from ulograph.models import FeatureMeasurement, FeatureProfile
+from ulograph.domain.models import FeatureMeasurement, FeatureProfile
 
 
 class DuckDBStore:
-    def __init__(self, db_path: Path = Path("data/output/ulograph.duckdb")) -> None:
+    def __init__(self, db_path: Path = Path("data/outputs/ulograph.duckdb")) -> None:
         self.db_path = db_path
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.con = duckdb.connect(str(self.db_path))

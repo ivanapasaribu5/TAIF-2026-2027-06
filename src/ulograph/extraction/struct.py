@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from ulograph.models import (
+from ulograph.domain.models import (
     BoundingBox,
     FeatureMeasurement,
     ModuleFunction,

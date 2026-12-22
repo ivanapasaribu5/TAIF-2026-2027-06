@@ -12,8 +12,8 @@ import cv2
 import numpy as np
 import yaml
 
-from ulograph.extract_color import ColorExtractionResult, extract_color_features
-from ulograph.extract_struct import (
+from ulograph.extraction.color import ColorExtractionResult, extract_color_features
+from ulograph.extraction.struct import (
     FileInspection,
     GridRecoveryResult,
     extract_structural_features,
@@ -21,7 +21,7 @@ from ulograph.extract_struct import (
     recover_cell_grid,
     sha256_file,
 )
-from ulograph.models import (
+from ulograph.domain.models import (
     BoundingBox,
     ColorRole,
     DesignElements,
@@ -585,7 +585,7 @@ def run_extraction_pipeline(
     dataset_group: str = "B",
     module_params: dict[str, Any] | None = None,
     config_path: Path = Path("configs/params_v1.yaml"),
-    output_root: Path = Path("data/output"),
+    output_root: Path = Path("data/outputs"),
     random_seed: int | None = None,
 ) -> tuple[FeatureProfile, Path]:
     """Jalankan pipeline ekstraksi lengkap RM1 dengan auto-versioning dan simpan Feature Profile JSON."""
