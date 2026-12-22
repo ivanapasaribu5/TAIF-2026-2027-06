@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ulograph"
+version = "0.1.0"
+description = "Ekstraksi Fitur Visual dan Representasi Knowledge Graph Berbasis Provenance untuk Desain Pola Tenun DiTenun"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Sri Intan Ivana Pasaribu" },
+    { name = "Christian Johannes Hutahaean" },
+    { name = "Maharani Sitorus" },
+]
+keywords = ["ditenun", "ulos", "feature-extraction", "knowledge-graph", "rdf", "prov-o", "shacl"]
+
+dependencies = [
+    # Ekstraksi fitur visual & pemrosesan citra (Bab 2.4.3 & 3.2)
+    "pillow>=10.4.0",
+    "numpy>=1.26.4",
+    "opencv-python>=4.10.0",
+    "scikit-image>=0.24.0",
+    "scikit-learn>=1.5.0",
+    "scipy>=1.13.0",
+    "numba>=0.60.0",
+
+    # Penyimpanan analitik lokal (Bab 2.4.3)
+    "duckdb>=1.1.0",
+
+    # Knowledge Graph, Provenance, & Validasi (Bab 2.5.1 - 2.5.4)
+    "rdflib>=7.0.0",
+    "pyshacl>=0.26.0",
+    "pyoxigraph>=0.4.0",
+
+    # Kontrak data, konfigurasi berversi, & CLI (Bab 1.5 & 3.4)
+    "pydantic>=2.8.0",
+    "pyyaml>=6.0.1",
+    "typer>=0.12.3",
+
+    # Penyusun draf lembar pola kerja PDF (Bab 3.9)
+    "reportlab>=4.2.0",
+]
+
+[project.optional-dependencies]
+# Layanan API opsional (Bab 3.4, Gambar 3.2, & Bab 3.10)
+api = [
+    "fastapi>=0.115.0",
+    "granian>=1.6.0",
+]
+# Rasterisasi SVG ke PNG bila tersedia pada Kelompok B (Bab 1.4 & 3.10)
+svg = [
+    "cairosvg>=2.7.1",
+]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.27.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+ulograph = "ulograph.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

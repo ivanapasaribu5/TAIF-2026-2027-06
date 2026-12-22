@@ -1,0 +1,59 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?profile ?profileId ?profileVersion ?image ?designId ?designName ?moduleFunction
+       ?imageFormat ?widthPx ?heightPx ?hasAlpha ?sourceFilePath ?imageSha256
+       ?ulosLabel ?isTypeVerified ?activity ?methodVersion ?configVersion ?randomSeed ?executedAt
+       ?grid ?gridFilePath ?gridFileSha256 ?gridStatus ?cellWidthPx ?cellHeightPx ?gridRows ?gridCols
+       ?artifact ?componentsJsonPath ?atlasPngPath
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             ulo:profileVersion ?profileVersion ;
+             prov:wasDerivedFrom ?image ;
+             prov:wasGeneratedBy ?activity .
+    FILTER NOT EXISTS {
+        ?newer a ulo:FeatureProfile ;
+               prov:wasRevisionOf ?profile .
+    }
+    ?image a ulo:DesignImage ;
+           ulo:designId "__DESIGN_ID__" ;
+           ulo:designId ?designId ;
+           ulo:designName ?designName ;
+           ulo:hasModuleFunction ?moduleFunction ;
+           ulo:imageFormat ?imageFormat ;
+           ulo:widthPx ?widthPx ;
+           ulo:heightPx ?heightPx ;
+           ulo:hasAlpha ?hasAlpha ;
+           ulo:sourceFilePath ?sourceFilePath ;
+           ulo:imageSha256 ?imageSha256 .
+    ?activity ulo:usesMethod ?m ;
+              ulo:usesParameters ?p .
+    ?m ulo:methodVersion ?methodVersion .
+    ?p ulo:configVersion ?configVersion ;
+       ulo:randomSeed ?randomSeed .
+    OPTIONAL { ?activity prov:startedAtTime ?executedAt . }
+    OPTIONAL {
+        ?rec a ulo:DesignRecord ;
+             ulo:aboutDesignImage ?image ;
+             ulo:hasUlosType ?ulos ;
+             ulo:isTypeVerified ?isTypeVerified .
+        ?ulos rdfs:label ?ulosLabel .
+    }
+    OPTIONAL {
+        ?profile ulo:hasDigitalGrid ?grid .
+        ?grid ulo:gridFilePath ?gridFilePath ;
+              ulo:gridFileSha256 ?gridFileSha256 ;
+              ulo:recoverabilityStatus ?gridStatus .
+        OPTIONAL { ?grid ulo:cellWidthPx ?cellWidthPx . }
+        OPTIONAL { ?grid ulo:cellHeightPx ?cellHeightPx . }
+        OPTIONAL { ?grid ulo:gridRows ?gridRows . }
+        OPTIONAL { ?grid ulo:gridCols ?gridCols . }
+    }
+    OPTIONAL {
+        ?profile ulo:hasMotifArtifact ?artifact .
+        ?artifact ulo:componentsJsonPath ?componentsJsonPath ;
+                  ulo:atlasPngPath ?atlasPngPath .
+    }
+}

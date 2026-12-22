@@ -1,0 +1,41 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?designId ?designName ?ulosLabel ?isTypeVerified ?moduleFunction ?imageFormat ?widthPx ?heightPx
+       ?sourceFilePath ?imageSha256 ?profile ?profileId ?profileVersion
+       ?feature ?featureCode ?featureGroup ?featureValue ?featureUnit ?featureStatus ?statusReason
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             ulo:profileVersion ?profileVersion ;
+             prov:wasDerivedFrom ?image .
+    FILTER NOT EXISTS {
+        ?newer a ulo:FeatureProfile ;
+               prov:wasRevisionOf ?profile .
+    }
+    ?image a ulo:DesignImage ;
+           ulo:designId ?designId ;
+           ulo:designName ?designName ;
+           ulo:hasModuleFunction ?moduleFunction ;
+           ulo:imageFormat ?imageFormat ;
+           ulo:widthPx ?widthPx ;
+           ulo:heightPx ?heightPx ;
+           ulo:sourceFilePath ?sourceFilePath ;
+           ulo:imageSha256 ?imageSha256 .
+    OPTIONAL {
+        ?rec a ulo:DesignRecord ;
+             ulo:aboutDesignImage ?image ;
+             ulo:hasUlosType ?ulos ;
+             ulo:isTypeVerified ?isTypeVerified .
+        ?ulos rdfs:label ?ulosLabel .
+    }
+    ?profile ulo:hasFeature ?feature .
+    ?feature ulo:featureCode ?featureCode ;
+             ulo:featureGroup ?featureGroup ;
+             ulo:recoverabilityStatus ?featureStatus .
+    OPTIONAL { ?feature ulo:featureValue ?featureValue . }
+    OPTIONAL { ?feature ulo:featureUnit ?featureUnit . }
+    OPTIONAL { ?feature ulo:statusReason ?statusReason . }
+}
+ORDER BY ?designId ?featureGroup ?featureCode

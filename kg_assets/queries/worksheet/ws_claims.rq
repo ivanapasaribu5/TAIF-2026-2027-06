@@ -1,0 +1,36 @@
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?claim ?claimId ?ulosLabel ?claimStatus ?claimCategory ?claimStatement
+       ?citation ?page ?quote ?evidenceRelation ?reviewer ?reviewedAt ?decision
+WHERE {
+    ?rec a ulo:DesignRecord ;
+         ulo:aboutDesignImage ?image ;
+         ulo:hasUlosType ?ulos ;
+         ulo:isTypeVerified true .
+    ?image ulo:designId "__DESIGN_ID__" .
+    ?ulos rdfs:label ?ulosLabel .
+    ?claim a ulo:CulturalClaim ;
+           ulo:aboutUlosType ?ulos ;
+           ulo:claimId ?claimId ;
+           ulo:claimStatus ?claimStatus ;
+           ulo:claimCategory ?claimCategory ;
+           ulo:claimStatement ?claimStatement .
+    FILTER (?claimStatus IN ("Bersumber", "Terkonfirmasi"))
+    OPTIONAL {
+        ?claim ulo:hasEvidence ?ev .
+        ?ev ulo:pageNumber ?page ;
+            ulo:quoteText ?quote ;
+            ulo:evidenceRelation ?evidenceRelation ;
+            ulo:fromDocument ?doc .
+        ?doc ulo:citation ?citation .
+    }
+    OPTIONAL {
+        ?claim ulo:hasAssessment ?asmt .
+        ?asmt ulo:newStatus "Terkonfirmasi" ;
+              ulo:reviewerName ?reviewer ;
+              ulo:reviewedAt ?reviewedAt ;
+              ulo:decision ?decision .
+    }
+}
+ORDER BY ?claimId ?page ?reviewedAt

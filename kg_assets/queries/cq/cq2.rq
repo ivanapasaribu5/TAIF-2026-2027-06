@@ -1,0 +1,17 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?profile ?profileId ?activity ?methodVersion ?configVersion ?randomSeed ?parametersJson ?executedAt
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             prov:wasGeneratedBy ?activity .
+    ?activity ulo:usesMethod ?method ;
+              ulo:usesParameters ?params .
+    ?method ulo:methodVersion ?methodVersion .
+    ?params ulo:configVersion ?configVersion ;
+            ulo:randomSeed ?randomSeed ;
+            ulo:parametersJson ?parametersJson .
+    OPTIONAL { ?activity prov:startedAtTime ?executedAt . }
+}
+ORDER BY ?profileId

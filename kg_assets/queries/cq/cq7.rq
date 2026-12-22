@@ -1,0 +1,17 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?designId ?profileId ?uniqueRowRatio ?meanHamming
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             prov:wasDerivedFrom ?image ;
+             ulo:hasFeature ?fUniq ;
+             ulo:hasFeature ?fHam .
+    ?image ulo:designId ?designId .
+    ?fUniq ulo:featureCode "S5_unique_row_ratio" ;
+           ulo:featureValue ?uniqueRowRatio .
+    ?fHam ulo:featureCode "S5_hamming" ;
+          ulo:featureValue ?meanHamming .
+}
+ORDER BY DESC(?uniqueRowRatio) DESC(?meanHamming) ?profileId

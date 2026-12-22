@@ -1,0 +1,23 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?swatch ?hexCode ?areaRatio ?colorRole ?lajurId ?paletteCode ?equivalentCodes ?deltaE00 ?withinThreshold
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             prov:wasDerivedFrom ?image ;
+             ulo:hasColorSwatch ?swatch .
+    FILTER NOT EXISTS { ?newer a ulo:FeatureProfile ; prov:wasRevisionOf ?profile . }
+    ?image ulo:designId "__DESIGN_ID__" .
+    ?swatch ulo:hexCode ?hexCode ;
+            ulo:areaRatio ?areaRatio .
+    OPTIONAL { ?swatch ulo:colorRole ?colorRole . }
+    OPTIONAL { ?swatch ulo:appearsInLajur ?lj . ?lj ulo:lajurId ?lajurId . }
+    OPTIONAL {
+        ?swatch ulo:hasNearestCandidate ?cand .
+        ?cand ulo:paletteCode ?paletteCode ;
+              ulo:deltaE00 ?deltaE00 ;
+              ulo:withinThreshold ?withinThreshold .
+        OPTIONAL { ?cand ulo:equivalentCodes ?equivalentCodes . }
+    }
+}
+ORDER BY DESC(?areaRatio) ?deltaE00

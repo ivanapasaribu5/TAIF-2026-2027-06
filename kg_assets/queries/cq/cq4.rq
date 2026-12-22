@@ -1,0 +1,32 @@
+PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?profile ?profileId ?gridStatus ?lajurId ?orderIndex ?rowStart ?rowEnd ?heightRows ?lajurKind
+       ?motifGroupId ?occurrenceCount ?repeatUnitCols ?symH ?symV ?isMainCandidate
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId .
+    OPTIONAL {
+        ?profile ulo:hasDigitalGrid ?gridRef .
+        ?gridRef ulo:recoverabilityStatus ?gridStatus .
+    }
+    OPTIONAL {
+        ?profile ulo:hasLajur ?lajur .
+        ?lajur ulo:lajurId ?lajurId ;
+               ulo:orderIndex ?orderIndex ;
+               ulo:rowStart ?rowStart ;
+               ulo:rowEnd ?rowEnd ;
+               ulo:heightRows ?heightRows ;
+               ulo:lajurKind ?lajurKind .
+        OPTIONAL {
+            ?profile ulo:hasMotifGroup ?motif .
+            ?motif ulo:inLajur ?lajur ;
+                   ulo:motifGroupId ?motifGroupId ;
+                   ulo:occurrenceCount ?occurrenceCount ;
+                   ulo:symmetricHorizontal ?symH ;
+                   ulo:symmetricVertical ?symV ;
+                   ulo:isMainMotifCandidate ?isMainCandidate .
+            OPTIONAL { ?motif ulo:repeatUnitCols ?repeatUnitCols . }
+        }
+    }
+}
+ORDER BY ?profileId ?orderIndex ?motifGroupId

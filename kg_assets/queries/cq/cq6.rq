@@ -1,0 +1,28 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?designId ?profileId ?smallRatio ?shapeDiversity ?compCount ?artifact ?jsonPath ?jsonSha ?atlasPath ?atlasSha
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             prov:wasDerivedFrom ?image .
+    ?image ulo:designId ?designId .
+    OPTIONAL {
+        ?profile ulo:hasFeature ?fSmall .
+        ?fSmall ulo:featureCode "S4_small_ratio" ; ulo:featureValue ?smallRatio .
+    }
+    OPTIONAL {
+        ?profile ulo:hasFeature ?fDiv .
+        ?fDiv ulo:featureCode "S4_shape_diversity" ; ulo:featureValue ?shapeDiversity .
+    }
+    OPTIONAL {
+        ?profile ulo:hasFeature ?fCnt .
+        ?fCnt ulo:featureCode "S4_count" ; ulo:featureValue ?compCount .
+    }
+    ?profile ulo:hasMotifArtifact ?artifact .
+    ?artifact ulo:componentsJsonPath ?jsonPath ;
+              ulo:componentsJsonSha256 ?jsonSha ;
+              ulo:atlasPngPath ?atlasPath ;
+              ulo:atlasPngSha256 ?atlasSha .
+}
+ORDER BY DESC(?smallRatio) DESC(?shapeDiversity) ?profileId

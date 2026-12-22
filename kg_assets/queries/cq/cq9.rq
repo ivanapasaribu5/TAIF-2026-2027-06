@@ -1,0 +1,25 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?profileId ?ulosLabel ?relation ?sourceCode ?targetCode ?relationType ?relationValue ?relationMethod
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             prov:wasDerivedFrom ?image ;
+             ulo:hasFeatureRelation ?relation .
+    ?relation ulo:sourceFeature ?sf ;
+              ulo:targetFeature ?tf ;
+              ulo:relationType ?relationType ;
+              ulo:relationValue ?relationValue ;
+              ulo:relationMethod ?relationMethod .
+    ?sf ulo:featureCode ?sourceCode .
+    ?tf ulo:featureCode ?targetCode .
+    OPTIONAL {
+        ?rec a ulo:DesignRecord ;
+             ulo:aboutDesignImage ?image ;
+             ulo:hasUlosType ?ulos .
+        ?ulos rdfs:label ?ulosLabel .
+    }
+}
+ORDER BY ?profileId ?relationType ?sourceCode ?targetCode

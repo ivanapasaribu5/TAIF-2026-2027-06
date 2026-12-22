@@ -1,0 +1,25 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?designId ?ulosLabel ?isTypeVerified ?profileId ?claimId ?claimStatus
+WHERE {
+    ?rec a ulo:DesignRecord ;
+         ulo:aboutDesignImage ?image ;
+         ulo:hasUlosType ?ulos ;
+         ulo:isTypeVerified ?isTypeVerified .
+    ?image ulo:designId ?designId .
+    ?ulos rdfs:label ?ulosLabel .
+    OPTIONAL {
+        ?profile a ulo:FeatureProfile ;
+                 prov:wasDerivedFrom ?image ;
+                 ulo:profileId ?profileId .
+    }
+    OPTIONAL {
+        ?claim a ulo:CulturalClaim ;
+               ulo:aboutUlosType ?ulos ;
+               ulo:claimId ?claimId ;
+               ulo:claimStatus ?claimStatus .
+    }
+}
+ORDER BY ?designId ?profileId ?claimId

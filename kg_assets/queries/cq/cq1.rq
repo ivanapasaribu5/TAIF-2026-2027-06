@@ -1,0 +1,17 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?profile ?profileId ?version ?image ?designId ?designName ?moduleFunction ?imageFormat ?sha256
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             ulo:profileVersion ?version ;
+             prov:wasDerivedFrom ?image .
+    ?image a ulo:DesignImage ;
+           ulo:designId ?designId ;
+           ulo:designName ?designName ;
+           ulo:hasModuleFunction ?moduleFunction ;
+           ulo:imageFormat ?imageFormat ;
+           ulo:imageSha256 ?sha256 .
+}
+ORDER BY ?designId ?version

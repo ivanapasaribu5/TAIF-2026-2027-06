@@ -1,0 +1,23 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?motif ?motifGroupId ?lajurId ?occurrenceCount ?relativeSizeInLajur
+       ?geometricShapeDesc ?orientation ?repeatUnitCols ?symH ?symV ?isMainCandidate
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             prov:wasDerivedFrom ?image ;
+             ulo:hasMotifGroup ?motif .
+    FILTER NOT EXISTS { ?newer a ulo:FeatureProfile ; prov:wasRevisionOf ?profile . }
+    ?image ulo:designId "__DESIGN_ID__" .
+    ?motif ulo:motifGroupId ?motifGroupId ;
+           ulo:occurrenceCount ?occurrenceCount ;
+           ulo:relativeSizeInLajur ?relativeSizeInLajur ;
+           ulo:geometricShapeDesc ?geometricShapeDesc ;
+           ulo:orientation ?orientation ;
+           ulo:symmetricHorizontal ?symH ;
+           ulo:symmetricVertical ?symV ;
+           ulo:isMainMotifCandidate ?isMainCandidate .
+    OPTIONAL { ?motif ulo:inLajur ?lj . ?lj ulo:lajurId ?lajurId . }
+    OPTIONAL { ?motif ulo:repeatUnitCols ?repeatUnitCols . }
+}
+ORDER BY ?lajurId ?motifGroupId

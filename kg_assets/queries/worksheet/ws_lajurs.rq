@@ -1,0 +1,18 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?lajur ?lajurId ?orderIndex ?rowStart ?rowEnd ?heightRows ?lajurKind
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             prov:wasDerivedFrom ?image ;
+             ulo:hasLajur ?lajur .
+    FILTER NOT EXISTS { ?newer a ulo:FeatureProfile ; prov:wasRevisionOf ?profile . }
+    ?image ulo:designId "__DESIGN_ID__" .
+    ?lajur ulo:lajurId ?lajurId ;
+           ulo:orderIndex ?orderIndex ;
+           ulo:rowStart ?rowStart ;
+           ulo:rowEnd ?rowEnd ;
+           ulo:heightRows ?heightRows ;
+           ulo:lajurKind ?lajurKind .
+}
+ORDER BY ?orderIndex

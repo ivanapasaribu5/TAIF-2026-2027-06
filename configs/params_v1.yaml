@@ -1,0 +1,241 @@
+config_version: "v1.0.0-initial"
+status: "uncalibrated" # Ubah ke "frozen" setelah kalibrasi Kelompok A (target awal Maret 2027)
+freeze_target_month: "2027-03"
+
+domain:
+  ulos_types:
+    - "Harungguan"
+    - "Sadum"
+    - "Puca"
+  palette_reference:
+    file: "configs/palette_ditenun.json"
+    total_codes: 35
+    code_range: ["C001", "C035"]
+    identical_code_groups:
+      - ["C003", "C005"] # Nilai HSV identik: (18, 75, 44)
+    min_distinct_delta_e00: 5.89 # Pasangan terdekat berbeda: C011 - C014
+    top_k_candidates: 3
+
+# Karakter keluaran tiap fungsi modul DiTenun (Tabel 2.2 & Tabel 3.5)
+module_profiles:
+  modul_lidi:
+    expected_formats: ["PNG"]
+    requires_alpha: true
+    upscale_factor: 10
+    input_validation_rules:
+      format_suffix: "jpg"
+      height_px: [6, 12]
+      width_px: [2, 140]
+      rows: [2, 40]
+    structural_status_unmodified: "exact"
+    structural_status_modified: "approximate"
+    color_status: "not_applicable"
+
+  modul_pewarnaan:
+    expected_formats: ["PNG"]
+    requires_alpha: false
+    structural_status_unmodified: "not_applicable"
+    structural_status_modified: "not_applicable"
+    color_status_unmodified: "exact"
+    color_status_modified: "approximate"
+
+  ubah_warna_manual:
+    expected_formats: ["PNG"]
+    requires_alpha: false
+    structural_status_unmodified: "not_applicable"
+    structural_status_modified: "not_applicable"
+    color_status_unmodified: "exact"
+    color_status_modified: "approximate"
+
+  kristik:
+    expected_formats: ["PNG", "JPG", "SVG"]
+    requires_alpha: false
+    harungguan_canvas_height_ratio: 8
+    structural_status_unmodified: "approximate"
+    structural_status_modified: "approximate"
+    color_status_unmodified: "exact" # Turun ke approximate bila warna > 16 / bergradasi
+    color_status_modified: "approximate"
+
+  editor:
+    expected_formats: ["PNG", "JPG", "SVG", "PDF"]
+    requires_alpha: false
+    structural_status_unmodified: "approximate" # not_applicable bila keluaran non-grid
+    structural_status_modified: "approximate"
+    color_status_unmodified: "exact"
+    color_status_modified: "approximate"
+
+# Parameter ekstraksi dan rentang kalibrasi pada Kelompok A (Tabel 3.8)
+extraction:
+  random_seed: 20261123
+  ambiguous_cell_sentinel: -1
+  derived_s1_s2h_tolerance: 0.001
+  svg_raster_scale: 1.0
+
+  cell_uniformity_threshold:
+    value: 0.80
+    range: [0.60, 0.95]
+    calibration_data: ["D1"]
+
+  grid_box_uniformity_threshold:
+    value: 0.90
+    range: [0.80, 0.99]
+    calibration_data: ["D1"]
+
+  max_ambiguous_cell_ratio:
+    value: 0.20
+    range: [0.05, 0.30]
+    calibration_data: ["D1"]
+
+  periodicity_similarity_threshold:
+    value: 0.80
+    range: [0.60, 0.95]
+    calibration_data: ["D1"]
+
+  small_motif_max_cell_ratio:
+    value: 0.005
+    range: [0.002, 0.02]
+    calibration_data: ["D1"]
+
+  max_exact_color_count:
+    value: 16
+    range: [8, 40]
+    calibration_data: ["D2"]
+
+  color_merge_delta_e00:
+    value: 2.50
+    range: [1.00, 5.89]
+    calibration_data: ["D2"]
+
+  accent_min_area_ratio:
+    value: 0.02
+    range: [0.01, 0.10]
+    calibration_data: ["D2"]
+
+  accent_min_delta_e00:
+    value: 10.0
+    range: [5.0, 20.0]
+    calibration_data: ["D2"]
+
+  palette_candidate_max_delta_e00:
+    value: 5.0
+    range: [2.0, 10.0]
+    calibration_data: ["D2"]
+
+  row_profile_change_threshold:
+    value: 0.30
+    range: [0.10, 0.60]
+    calibration_data: ["D1", "D2"]
+
+  min_lajur_height_rows:
+    value: 2
+    range: [1, 5]
+    calibration_data: ["D1", "D2"]
+
+  motif_grouping_min_iou:
+    value: 0.90
+    range: [0.70, 1.00]
+    calibration_data: ["D1"]
+
+# Rancangan eksperimen & target ambang metrik utama (Tabel 3.12 & Tabel 3.13)
+evaluation:
+  determinism:
+    repeat_runs: 5
+    seed_variants: [20261123, 20261124, 20261125, 20261126, 20261127]
+    exact_identical_target: 1.00
+    approximate_max_delta: 0.02
+
+  robustness_transforms:
+    scale_factors: [0.5, 0.75, 1.5, 2.0]
+    jpeg_qualities: [95, 75, 50]
+    include_png_to_jpg: true
+    include_svg_to_png: true # Dikeluarkan otomatis bila Kelompok B tidak memuat SVG
+
+  thresholds:
+    e1_pass_and_determinism:
+      target: 1.00
+      kind: "fixed"
+    e2_consistency_exact:
+      target: 1.00
+      kind: "fixed"
+    e2_consistency_approximate:
+      target: 0.95
+      kind: "calibration"
+      direction: "higher_is_better"
+    e2_reconstruction_exact:
+      target: 1.00
+      kind: "fixed"
+    e2_reconstruction_approximate:
+      target: 0.95
+      kind: "calibration"
+      direction: "higher_is_better"
+      exclude_cell_size_1x1: true
+    e3_delta_f_scale_and_svg:
+      target: 0.02
+      kind: "calibration"
+      direction: "lower_is_better"
+    e3_delta_f_jpeg_and_png_to_jpg:
+      target: 0.05
+      kind: "calibration"
+      direction: "lower_is_better"
+    e3_drop_to_not_recoverable_rate:
+      target: 0.05
+      kind: "calibration"
+      direction: "lower_is_better"
+    e3_element_count_stability_rate:
+      target: 0.90
+      kind: "calibration"
+      direction: "higher_is_better"
+    e4_shacl_valid_conformance:
+      target: 1.00
+      kind: "fixed"
+    e4_shacl_negative_rejection:
+      target: 1.00
+      kind: "fixed"
+    e4_prov_comp:
+      target: 1.00
+      kind: "fixed"
+    e5_cq_cb_precision:
+      target: 1.00
+      kind: "fixed"
+    e5_cq_cb_recall:
+      target: 1.00
+      kind: "fixed"
+    e5_value_add_questions:
+      questions: ["CQ2", "CQ5", "CB2", "CB4"]
+      required_answerable_count: 4
+      kind: "fixed"
+    e6_worksheet_completeness:
+      target: 1.00
+      kind: "fixed"
+    e6_worksheet_graph_consistency:
+      target: 1.00
+      kind: "fixed"
+    e6_worksheet_traceability:
+      target: 1.00
+      kind: "fixed"
+
+  statistics:
+    calibration_higher_better_percentile: 5
+    calibration_lower_better_percentile: 95
+    bootstrap_confidence_level: 0.95
+    bootstrap_resamples: 1000
+    spearman_min_n: 10
+    spearman_pairs:
+      - ["S2h", "S1"]
+      - ["S3v", "S2v"]
+    spearman_strength_bins:
+      weak_lt: 0.30
+      moderate_lt: 0.50
+
+# Nilai bawaan (Asumsi) draf lembar pola kerja 11 halaman (dapat diganti parameter/input penenun)
+worksheet_defaults:
+  product_type: "sarung"
+  base_technique: "Tenun dasar polos + sungkit (mamutik) dengan lidi"
+  fabric_length_cm: 200.0
+  fabric_width_cm: 95.0
+  warp_density_per_cm: 12.0
+  weft_density_per_cm: 10.0
+  tie_allowance_cm: 30.0
+  end_fringe_cm: 6.0
+  plain_weft_between_sungkit: true
+  is_default_assumption: true

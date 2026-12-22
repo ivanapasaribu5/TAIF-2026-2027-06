@@ -1,0 +1,19 @@
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?ulosLabel ?claimId ?category ?statement ?status ?origin ?contextNote
+WHERE {
+    ?claim a ulo:CulturalClaim ;
+           ulo:claimId ?claimId ;
+           ulo:aboutUlosType ?ulos ;
+           ulo:claimCategory ?category ;
+           ulo:claimStatement ?statement ;
+           ulo:claimStatus ?status .
+    ?ulos rdfs:label ?ulosLabel .
+    OPTIONAL { ?claim ulo:claimOrigin ?origin . }
+    OPTIONAL {
+        ?claim ulo:hasContext ?ctx .
+        ?ctx rdfs:comment ?contextNote .
+    }
+}
+ORDER BY ?ulosLabel ?status ?claimId

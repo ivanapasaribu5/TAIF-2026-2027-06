@@ -1,0 +1,331 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix ulo:  <https://ditenun.del.ac.id/ulograph/ontology#> .
+
+ulo:Ontology a owl:Ontology ;
+    rdfs:label "Ontologi UloGraph (TAIF-2026/2027-06)"@id ;
+    rdfs:comment "Ontologi tiga lapisan (fitur visual, penghubung, klaim budaya) berbasis PROV-O untuk desain pola tenun DiTenun."@id .
+
+# ============================================================================
+# Lapisan 1: Fitur Visual (Gambar 3.6)
+# ============================================================================
+
+ulo:DesignImage a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Gambar akhir desain"@id .
+
+ulo:ExtractionActivity a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Proses ekstraksi fitur visual"@id .
+
+ulo:ExtractionMethod a owl:Class ;
+    rdfs:subClassOf prov:Plan ;
+    rdfs:label "Metode ekstraksi berversi"@id .
+
+ulo:ExtractionParameters a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Masukan pengaturan dan parameter ekstraksi"@id .
+
+ulo:FeatureProfile a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Feature Profile berversi"@id .
+
+ulo:Feature a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Nilai fitur visual (S1-S5, C1-C4)"@id .
+
+ulo:DesignElement a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Elemen desain (lajur, motif, palet, grid)"@id .
+
+ulo:Lajur a owl:Class ;
+    rdfs:subClassOf ulo:DesignElement ;
+    rdfs:label "Lajur mendatar kain"@id .
+
+ulo:MotifGroup a owl:Class ;
+    rdfs:subClassOf ulo:DesignElement ;
+    rdfs:label "Kelompok motif geometris per lajur"@id .
+
+ulo:ColorSwatch a owl:Class ;
+    rdfs:subClassOf ulo:DesignElement ;
+    rdfs:label "Warna dalam palet desain"@id .
+
+ulo:PaletteCandidate a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Kandidat kode palet digital DiTenun"@id .
+
+ulo:DigitalGridRef a owl:Class ;
+    rdfs:subClassOf ulo:DesignElement ;
+    rdfs:label "Rujukan berkas eksternal grid pola digital"@id .
+
+ulo:MotifArtifact a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Artefak komponen motif (JSON koordinat + atlas PNG)"@id .
+
+ulo:FeatureRelation a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Relasi antarfitur (turunan atau empiris)"@id .
+
+ulo:UlosFeatureSummary a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Ringkasan statistik S1-S5 per jenis ulos"@id .
+
+ulo:WorksheetDraft a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Draf lembar pola kerja per versi"@id .
+
+ulo:WorksheetReview a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Pemeriksaan draf lembar pola kerja"@id .
+
+# ============================================================================
+# Lapisan 2: Penghubung (Gambar 3.6)
+# ============================================================================
+
+ulo:DesignRecord a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Catatan desain (keterangan + pemeriksaan penenun)"@id .
+
+ulo:WeaverCheck a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Pemeriksaan desain oleh penenun"@id .
+
+ulo:Weaver a owl:Class ;
+    rdfs:subClassOf prov:Agent ;
+    rdfs:label "Pemeriksa (penenun)"@id .
+
+# ============================================================================
+# Lapisan 3: Klaim Budaya (Gambar 3.6)
+# ============================================================================
+
+ulo:UlosType a owl:Class ;
+    rdfs:label "Jenis ulos (Harungguan, Sadum, Puca)"@id .
+
+ulo:CulturalClaim a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Klaim budaya ulos"@id .
+
+ulo:EvidenceQuote a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Kutipan bukti dari dokumen sumber"@id .
+
+ulo:SourceDocument a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "Dokumen sumber rujukan"@id .
+
+ulo:CulturalContext a owl:Class ;
+    rdfs:label "Konteks budaya (upacara, kelompok, tempat)"@id .
+
+ulo:ClaimAssessment a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Penilaian dan riwayat perubahan status klaim"@id .
+
+ulo:RecordingActivity a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Kegiatan pencatatan klaim budaya"@id .
+
+# ============================================================================
+# Properti Objek Utama
+# ============================================================================
+
+ulo:usesMethod a owl:ObjectProperty ;
+    rdfs:domain ulo:ExtractionActivity ;
+    rdfs:range ulo:ExtractionMethod .
+
+ulo:usesParameters a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:domain ulo:ExtractionActivity ;
+    rdfs:range ulo:ExtractionParameters .
+
+ulo:hasFeature a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureProfile ;
+    rdfs:range ulo:Feature .
+
+ulo:hasLajur a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureProfile ;
+    rdfs:range ulo:Lajur .
+
+ulo:hasMotifGroup a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureProfile ;
+    rdfs:range ulo:MotifGroup .
+
+ulo:inLajur a owl:ObjectProperty ;
+    rdfs:domain ulo:MotifGroup ;
+    rdfs:range ulo:Lajur .
+
+ulo:hasColorSwatch a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureProfile ;
+    rdfs:range ulo:ColorSwatch .
+
+ulo:appearsInLajur a owl:ObjectProperty ;
+    rdfs:domain ulo:ColorSwatch ;
+    rdfs:range ulo:Lajur .
+
+ulo:hasNearestCandidate a owl:ObjectProperty ;
+    rdfs:domain ulo:ColorSwatch ;
+    rdfs:range ulo:PaletteCandidate .
+
+ulo:hasDigitalGrid a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureProfile ;
+    rdfs:range ulo:DigitalGridRef .
+
+ulo:hasMotifArtifact a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureProfile ;
+    rdfs:range ulo:MotifArtifact .
+
+ulo:hasFeatureRelation a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureProfile ;
+    rdfs:range ulo:FeatureRelation .
+
+ulo:sourceFeature a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureRelation ;
+    rdfs:range ulo:Feature .
+
+ulo:targetFeature a owl:ObjectProperty ;
+    rdfs:domain ulo:FeatureRelation ;
+    rdfs:range ulo:Feature .
+
+ulo:derivedFromProfile a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasDerivedFrom ;
+    rdfs:domain ulo:WorksheetDraft ;
+    rdfs:range ulo:FeatureProfile .
+
+ulo:aboutDesignImage a owl:ObjectProperty ;
+    rdfs:domain ulo:DesignRecord ;
+    rdfs:range ulo:DesignImage .
+
+ulo:hasUlosType a owl:ObjectProperty ;
+    rdfs:range ulo:UlosType .
+
+ulo:hasWeaverCheck a owl:ObjectProperty ;
+    rdfs:domain ulo:DesignRecord ;
+    rdfs:range ulo:WeaverCheck .
+
+ulo:checkedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasAssociatedWith ;
+    rdfs:domain ulo:WeaverCheck ;
+    rdfs:range ulo:Weaver .
+
+ulo:aboutUlosType a owl:ObjectProperty ;
+    rdfs:domain ulo:CulturalClaim ;
+    rdfs:range ulo:UlosType .
+
+ulo:hasEvidence a owl:ObjectProperty ;
+    rdfs:domain ulo:CulturalClaim ;
+    rdfs:range ulo:EvidenceQuote .
+
+ulo:fromDocument a owl:ObjectProperty ;
+    rdfs:domain ulo:EvidenceQuote ;
+    rdfs:range ulo:SourceDocument .
+
+ulo:hasContext a owl:ObjectProperty ;
+    rdfs:domain ulo:CulturalClaim ;
+    rdfs:range ulo:CulturalContext .
+
+ulo:hasAssessment a owl:ObjectProperty ;
+    rdfs:domain ulo:CulturalClaim ;
+    rdfs:range ulo:ClaimAssessment .
+
+ulo:aboutWorksheet a owl:ObjectProperty ;
+    rdfs:domain ulo:WorksheetReview ;
+    rdfs:range ulo:WorksheetDraft .
+
+# ============================================================================
+# Properti Datatype Utama
+# ============================================================================
+
+ulo:designId a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:designName a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:datasetGroup a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:hasModuleFunction a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:imageFormat a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:widthPx a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:heightPx a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:hasAlpha a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+ulo:compressionDetected a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+ulo:sourceFilePath a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:imageSha256 a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+ulo:methodVersion a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:configVersion a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:parametersJson a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:randomSeed a owl:DatatypeProperty ; rdfs:range xsd:integer .
+
+ulo:profileId a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:profileVersion a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:featureCode a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:featureGroup a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:featureValue a owl:DatatypeProperty .
+ulo:featureUnit a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:recoverabilityStatus a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:statusReason a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+ulo:lajurId a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:orderIndex a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:rowStart a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:rowEnd a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:heightRows a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:lajurKind a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+ulo:motifGroupId a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:occurrenceCount a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:relativeSizeInLajur a owl:DatatypeProperty ; rdfs:range xsd:double .
+ulo:geometricShapeDesc a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:orientation a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:repeatUnitCols a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:symmetricHorizontal a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+ulo:symmetricVertical a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+ulo:isMainMotifCandidate a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+
+ulo:hexCode a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:areaRatio a owl:DatatypeProperty ; rdfs:range xsd:double .
+ulo:colorRole a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:paletteCode a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:equivalentCodes a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:deltaE00 a owl:DatatypeProperty ; rdfs:range xsd:double .
+ulo:withinThreshold a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+
+ulo:gridFilePath a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:gridFileSha256 a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:cellWidthPx a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:cellHeightPx a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:gridRows a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:gridCols a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:simplifiedChangedCells a owl:DatatypeProperty ; rdfs:range xsd:integer .
+
+ulo:componentsJsonPath a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:componentsJsonSha256 a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:atlasPngPath a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:atlasPngSha256 a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+ulo:relationType a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:relationValue a owl:DatatypeProperty ; rdfs:range xsd:double .
+ulo:relationMethod a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+ulo:isTypeVerified a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+ulo:typeDecision a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:motifDecision a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:colorDecision a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+ulo:claimId a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:claimCategory a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:claimStatement a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:claimOrigin a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:claimStatus a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:citation a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:pageNumber a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:quoteText a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:evidenceRelation a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:reviewerName a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:reviewedAt a owl:DatatypeProperty ; rdfs:range xsd:dateTime .
+ulo:previousStatus a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:newStatus a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:decision a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:reason a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+ulo:worksheetVersion a owl:DatatypeProperty ; rdfs:range xsd:integer .
+ulo:pdfPath a owl:DatatypeProperty ; rdfs:range xsd:string .
+ulo:requiresWeaverReview a owl:DatatypeProperty ; rdfs:range xsd:boolean .

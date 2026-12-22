@@ -1,0 +1,188 @@
+{
+  "origin": "Ulospedia",
+  "default_status": "Tercatat",
+  "generated_at": "2026-12-22T07:14:11.675621+00:00",
+  "total_claims": 14,
+  "modul_lidi_characteristics": [
+    {
+      "NAME": "Harungguan",
+      "garis": "Didominasi dengan garis diagonal yang membentuk struktur utama kain.",
+      "pola": "Pola tradisional termasuk ornamen berbentuk garis lengkung, dan motif berbentuk tumbuhan.",
+      "warna_dominasi": "Terdapat banyak kombinasi warna, warna dasar cenderung lebih gelap dari motif ulos. Perpaduan warna kompleks.",
+      "warna_aksen": "Warna aksen (emas, putih, dan hitam) mempertegas garis atau pola dalam bentuk garis tipis atau motif kecil di sekitar pola utama.",
+      "kontras_warna": "Warna terang sebagai garis motif kontras dengan warna dasar Ulos yang cenderung gelap."
+    },
+    {
+      "NAME": "Sadum",
+      "garis": "Garis horizontal digunakan untuk membagi pola dan struktur.",
+      "pola": "Pola simetris dan geometris, termasuk silang atau motif kecil yang tersebar merata.",
+      "warna_dominasi": "Setiap Ulos memiliki satu hingga dua warna utama, warna bingkai cenderung lebih gelap.",
+      "warna_aksen": "Warna aksen yang digunakan adalah emas, putih, atau hitam. Aksen membentuk garis-garis atau elemen detail pada kain.",
+      "kontras_warna": "Setiap Ulos memiliki kontras antara warna terang (kuning, putih) dan gelap (hitam, merah tua) untuk memperjelas pola."
+    },
+    {
+      "NAME": "Puca",
+      "garis": "Motif tersusun secara horizontal yang membagi antara pola dan motif.",
+      "pola": "Motif geometris menjadi elemen utama, mengandung motif rumah adat / gorga, garis berulang, dan motif kopi.",
+      "warna_dominasi": "Warna dominan menjadi dasar keseluruhan kain, pada umumnya warna yang digunakan adalah merah, cream, dan biru.",
+      "warna_aksen": "Warna aksen seperti putih, hitam, emas, atau abu-abu digunakan untuk mempertegas motif atau garis. Aksen menonjolkan pola.",
+      "kontras_warna": "Kontras tinggi dicapai melalui kombinasi warna terang (kuning, putih) dan gelap (hitam, merah tua)."
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "CLM_001",
+      "ulos_type": "Umum",
+      "topic": "Ulos Tradisional",
+      "claim_text": "Ulos tradisional merupakan ulos yang dibuat menggunakan alat tenun tangan (gedogan) dan bahan alami, seperti kapas dan pewarna alami. Penenun membutuhkan waktu berminggu-minggu hingga berbulan-bulan untuk menghasilkan sebuah ulos, tergantung kompleksitas dan ukurannya.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/components/EndUser/JenisUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_002",
+      "ulos_type": "Umum",
+      "topic": "Ulos Pengembangan",
+      "claim_text": "Ulos pengembangan adalah kain ulos yang diproduksi menggunakan teknologi modern (alat tenun mesin) dan menggunakan bahan-bahan sintetis. Ulos pengembangan dibuat untuk memenuhi permintaan pasar yang meningkat.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/components/EndUser/JenisUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_003",
+      "ulos_type": "Umum",
+      "topic": "Ragam Ulos",
+      "claim_text": "Temukan berbagai keunikan ulos dari beberapa etnis Batak berikut.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/components/EndUser/RagamUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_004",
+      "ulos_type": "Umum",
+      "topic": "Alat Tenun Ulos",
+      "claim_text": "Tiga jenis alat tenun yang digunakan penenun dengan tangan-tangan terampil untuk menghasilkan ulos yang bernilai tinggi",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/Penenun.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_005",
+      "ulos_type": "Umum",
+      "topic": "Alat Tenun Ulos",
+      "claim_text": "Gedogan merupakan salah satu jenis alat tenun tradisional yang sudah sejak lama digunakan oleh para leluhur di berbagai daerah Indonesia dalam proses penenunan kain. Cara penggunaannya yaitu dengan memangku atau menggendong alat tenun sambil duduk di lantai.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/Penenun.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_006",
+      "ulos_type": "Umum",
+      "topic": "Alat Tenun Ulos",
+      "claim_text": "Alat tenun bukan mesin (ATBM) merupakan alat untuk melakukan penenunan yang digerakkan oleh manusia. ATBM dapat dipergunakan sambil duduk maupun berdiri. Alat ini biasa digunakan dalam industri tekstil kecil dan tradisional.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/Penenun.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_007",
+      "ulos_type": "Umum",
+      "topic": "Alat Tenun Ulos",
+      "claim_text": "Alat tenun mesin (ATM) merupakan alat tenun yang dilengkapi dengan motor penggerak sehingga proses pengerjaan kain tenun menjadi relatif lebih cepat karena sepenuhnya dikerjakan oleh mesin.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/Penenun.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_008",
+      "ulos_type": "Umum",
+      "topic": "Penenun Alat Tenun Bukan Mesin",
+      "claim_text": "Tangan-tangan terampil penghasil ulos kualitas tinggi",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/PenenunATBM.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_009",
+      "ulos_type": "Umum",
+      "topic": "Sejarah Ulos",
+      "claim_text": "Dikutip dari penelitian Hasibuan dan Rochmat yang berjudul Ulos sebagai Kearifan Budaya Batak Menuju Warisan Dunia (World Heritage), sejarah ulos bermula dari nenek moyang suku Batak yang tinggal di pegunungan. Para nenek moyang harus berperang melawan cuaca dingin di dataran tinggi. Untuk menghangatkan tubuh, mereka biasa menggunakan matahari dan api. Namun, kedua hal ini belum cukup menangkis dinginnya udara, maka lahirlah ulos dibuat untuk menghangatkan badan.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/SejarahUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_010",
+      "ulos_type": "Umum",
+      "topic": "Arti Ulos",
+      "claim_text": "Ulos merupakan kain tenun tradisional khas dari suku Batak. Ulos awalnya bermakna kehangatan dan berfungsi sebagai selimut, kemudian berubah menjadi simbol adat batak yang disakralkan.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/SejarahUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_011",
+      "ulos_type": "Umum",
+      "topic": "Arti Ulos",
+      "claim_text": "Bagi masyarakat Batak Toba, ulos adalah bagian dari kehidupan. Bukan sekadar aksesori atau pelengkap pakaian adat, ulos merupakan identitas budaya setiap suku di tanah Batak yang memiliki sejarah kelahiran panjang.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/SejarahUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_012",
+      "ulos_type": "Umum",
+      "topic": "Arti Ulos",
+      "claim_text": "Ulos memiliki nilai simbolis yang sangat penting bagi masyarakat Batak, karena dianggap sebagai simbol kekuatan spiritual dan keberuntungan. Setiap motif yang ada pada ulos memiliki makna dan filosofi tersendiri; seperti melambangkan kesuburan, kejayaan, kebahagiaan, dan perlindungan dari kejahatan. Ulos sering dipakai pada acara adat, seperti pernikahan, upacara keagamaan, dan acara adat lainnya sebagai lambang penghormatan terhadap leluhur dan peninggalan budaya yang harus dilestarikan. Selain itu, ulos juga dijadikan sebagai simbol persatuan dan kerukunan antara suku Batak.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/SejarahUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_013",
+      "ulos_type": "Umum",
+      "topic": "Ulos di zaman modern",
+      "claim_text": "Ulos sendiri diproduksi dengan cara tradisional, yaitu dengan menenun menggunakan alat tenun sederhana dan bahan-bahan alami seperti kapas dan serat pinang. Proses pembuatan ulos memakan waktu yang cukup lama dan membutuhkan keahlian khusus dalam menenun. Oleh karena itu, ulos juga dihargai sebagai karya seni yang memiliki nilai ekonomi dan budaya yang tinggi. Saat ini, ulos sudah dikenal di seluruh Indonesia, bahkan hingga mancanegara, dan menjadi salah satu ikon budaya Indonesia yang membanggakan.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/SejarahUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    },
+    {
+      "claim_id": "CLM_014",
+      "ulos_type": "Umum",
+      "topic": "Ulos di zaman modern",
+      "claim_text": "Di zaman sekarang, ulos masih terus dikembangkan dan diproduksi oleh masyarakat Batak. Saat ini, ulos diproduksi dengan menggunakan teknologi yang lebih modern dan efisien, seperti alat tenun mesin (ATM) yang dapat membuat ulos dengan waktu singkat. Selain itu, desain dan motif ulos juga terus berkembang sesuai dengan perkembangan zaman dan permintaan pasar. Seperti yang telah dikembangkan oleh DiTenun, yaitu menghasilkan beragam motif ulos dengan bantuan machine learning. Kini, ulos tidak hanya digunakan sebagai pakaian adat atau perlengkapan upacara, tetapi juga sebagai bahan dekorasi dan aksesori.",
+      "status": "Tercatat",
+      "origin": "Ulospedia",
+      "source_file": "data/external/ulospedia/src/views/EndUser/SejarahUlos.vue",
+      "source_citation": null,
+      "verifier_name": null
+    }
+  ]
+}

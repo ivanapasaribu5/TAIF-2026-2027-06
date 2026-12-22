@@ -1,0 +1,15 @@
+PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?claimId ?previousStatus ?newStatus ?reviewer ?reviewedAt ?decision ?reason
+WHERE {
+    ?claim a ulo:CulturalClaim ;
+           ulo:claimId ?claimId ;
+           ulo:hasAssessment ?asmt .
+    ?asmt ulo:newStatus ?newStatus ;
+          ulo:reviewerName ?reviewer ;
+          ulo:reviewedAt ?reviewedAt ;
+          ulo:decision ?decision ;
+          ulo:reason ?reason .
+    OPTIONAL { ?asmt ulo:previousStatus ?previousStatus . }
+}
+ORDER BY ?claimId ?reviewedAt

@@ -1,0 +1,306 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix ulo:  <https://ditenun.del.ac.id/ulograph/ontology#> .
+
+# Aturan 1a: Setiap FeatureProfile wajib berasal dari tepat 1 proses ekstraksi
+ulo:FeatureProfileShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:FeatureProfile ;
+    sh:property [
+        sh:path prov:wasGeneratedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class ulo:ExtractionActivity ;
+        sh:message "Setiap Feature Profile harus berasal dari tepat satu proses ekstraksi." ;
+    ] ;
+    sh:property [
+        sh:path ulo:profileVersion ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 1 ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Feature Profile versi > 1 wajib terhubung ke versi sebelumnya via prov:wasRevisionOf." ;
+        sh:select """
+            PREFIX prov: <http://www.w3.org/ns/prov#>
+            PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+            SELECT $this
+            WHERE {
+                $this ulo:profileVersion ?v .
+                FILTER (?v > 1)
+                FILTER NOT EXISTS { $this prov:wasRevisionOf ?prev . }
+            }
+        """ ;
+    ] .
+
+# Aturan 1b: Setiap gambar wajib memiliki keterangan fungsi asal & hash SHA-256
+ulo:DesignImageShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:DesignImage ;
+    sh:property [
+        sh:path ulo:hasModuleFunction ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "modul_lidi" "modul_pewarnaan" "ubah_warna_manual" "kristik" "editor" ) ;
+        sh:message "Setiap gambar harus memiliki tepat satu keterangan fungsi asal DiTenun yang valid." ;
+    ] ;
+    sh:property [
+        sh:path ulo:imageSha256 ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minLength 64 ;
+        sh:maxLength 64 ;
+    ] .
+
+# Aturan 2: Fitur exact/approximate wajib bernilai; not_recoverable/not_applicable tanpa nilai
+ulo:FeatureShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:Feature ;
+    sh:property [
+        sh:path ulo:recoverabilityStatus ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "exact" "approximate" "not_recoverable" "not_applicable" ) ;
+    ] ;
+    sh:or (
+        [
+            sh:property [
+                sh:path ulo:recoverabilityStatus ;
+                sh:in ( "exact" "approximate" ) ;
+            ] ;
+            sh:property [
+                sh:path ulo:featureValue ;
+                sh:minCount 1 ;
+            ] ;
+        ]
+        [
+            sh:property [
+                sh:path ulo:recoverabilityStatus ;
+                sh:in ( "not_recoverable" "not_applicable" ) ;
+            ] ;
+            sh:property [
+                sh:path ulo:featureValue ;
+                sh:maxCount 0 ;
+            ] ;
+        ]
+    ) ;
+    sh:message "Fitur exact/approximate wajib memiliki nilai; not_recoverable/not_applicable tidak boleh memiliki nilai." .
+
+# Aturan 3: Lajur dalam satu desain harus berurutan dan tidak saling tumpang tindih
+ulo:LajurBoundsShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:Lajur ;
+    sh:property [
+        sh:path ulo:orderIndex ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Batas baris lajur tidak valid (rowEnd < rowStart atau rowStart < 0)." ;
+        sh:select """
+            PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+            SELECT $this
+            WHERE {
+                $this ulo:rowStart ?s ; ulo:rowEnd ?e .
+                FILTER (?s < 0 || ?e < ?s)
+            }
+        """ ;
+    ] .
+
+ulo:LajurSequenceShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:FeatureProfile ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Lajur dalam satu desain harus berurutan dan tidak boleh saling tumpang tindih." ;
+        sh:select """
+            PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+            SELECT $this ?l1 ?l2
+            WHERE {
+                $this ulo:hasLajur ?l1 , ?l2 .
+                FILTER (?l1 != ?l2)
+                ?l1 ulo:orderIndex ?o1 ; ulo:rowStart ?s1 ; ulo:rowEnd ?e1 .
+                ?l2 ulo:orderIndex ?o2 ; ulo:rowStart ?s2 ; ulo:rowEnd ?e2 .
+                FILTER ( (?o1 = ?o2) || (?o2 > ?o1 && ?s2 <= ?e1) )
+            }
+        """ ;
+    ] .
+
+# Aturan 4: Status klaim budaya Tercatat / Bersumber / Terkonfirmasi
+ulo:CulturalClaimShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:CulturalClaim ;
+    sh:property [
+        sh:path ulo:claimStatus ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "Tercatat" "Bersumber" "Terkonfirmasi" ) ;
+    ] ;
+    sh:or (
+        [
+            sh:property [
+                sh:path ulo:claimStatus ;
+                sh:hasValue "Tercatat" ;
+            ] ;
+            sh:property [
+                sh:path ulo:claimOrigin ;
+                sh:minCount 1 ;
+                sh:minLength 1 ;
+            ] ;
+        ]
+        [
+            sh:property [
+                sh:path ulo:claimStatus ;
+                sh:hasValue "Bersumber" ;
+            ] ;
+            sh:property [
+                sh:path ulo:hasEvidence ;
+                sh:minCount 1 ;
+                sh:class ulo:EvidenceQuote ;
+            ] ;
+        ]
+        [
+            sh:property [
+                sh:path ulo:claimStatus ;
+                sh:hasValue "Terkonfirmasi" ;
+            ] ;
+            sh:property [
+                sh:path ulo:hasAssessment ;
+                sh:minCount 1 ;
+                sh:class ulo:ClaimAssessment ;
+            ] ;
+        ]
+    ) ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Klaim Terkonfirmasi wajib memiliki catatan penilaian berstatus Terkonfirmasi lengkap (peninjau, tanggal, keputusan)." ;
+        sh:select """
+            PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+            SELECT $this
+            WHERE {
+                $this ulo:claimStatus "Terkonfirmasi" .
+                FILTER NOT EXISTS {
+                    $this ulo:hasAssessment ?a .
+                    ?a ulo:newStatus "Terkonfirmasi" ;
+                       ulo:reviewerName ?r ;
+                       ulo:reviewedAt ?t ;
+                       ulo:decision ?d .
+                }
+            }
+        """ ;
+    ] .
+
+ulo:EvidenceQuoteShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:EvidenceQuote ;
+    sh:property [
+        sh:path ulo:quoteText ;
+        sh:minCount 1 ;
+        sh:minLength 1 ;
+    ] ;
+    sh:property [
+        sh:path ulo:pageNumber ;
+        sh:minCount 1 ;
+        sh:minLength 1 ;
+    ] ;
+    sh:property [
+        sh:path ulo:evidenceRelation ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ( "mendukung" "bertentangan" ) ;
+    ] ;
+    sh:property [
+        sh:path ulo:fromDocument ;
+        sh:minCount 1 ;
+    ] .
+
+ulo:ClaimAssessmentShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:ClaimAssessment ;
+    sh:property [ sh:path ulo:reviewerName ; sh:minCount 1 ; sh:minLength 1 ; ] ;
+    sh:property [ sh:path ulo:reviewedAt ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path ulo:decision ; sh:minCount 1 ; sh:minLength 1 ; ] ;
+    sh:property [ sh:path ulo:newStatus ; sh:minCount 1 ; sh:in ( "Tercatat" "Bersumber" "Terkonfirmasi" ) ; ] ;
+    sh:property [ sh:path ulo:reason ; sh:minCount 1 ; sh:minLength 1 ; ] .
+
+# Aturan 5: Setiap versi draf lembar berasal dari 1 FeatureProfile; revisi -> versi sebelumnya
+ulo:WorksheetDraftShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:WorksheetDraft ;
+    sh:property [
+        sh:path ulo:derivedFromProfile ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class ulo:FeatureProfile ;
+        sh:message "Setiap draf lembar pola kerja harus berasal dari tepat satu Feature Profile." ;
+    ] ;
+    sh:property [
+        sh:path ulo:worksheetVersion ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 1 ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Revisi draf lembar pola kerja (versi > 1) wajib terhubung ke versi sebelumnya via prov:wasRevisionOf." ;
+        sh:select """
+            PREFIX prov: <http://www.w3.org/ns/prov#>
+            PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+            SELECT $this
+            WHERE {
+                $this ulo:worksheetVersion ?v .
+                FILTER (?v > 1)
+                FILTER NOT EXISTS {
+                    $this prov:wasRevisionOf ?prev .
+                    ?prev a ulo:WorksheetDraft .
+                }
+            }
+        """ ;
+    ] .
+
+# Aturan 6: Setiap artefak komponen motif wajib punya jalur berkas, hash SHA-256, & 1 aktivitas
+ulo:MotifArtifactShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:MotifArtifact ;
+    sh:property [ sh:path ulo:componentsJsonPath ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ; ] ;
+    sh:property [ sh:path ulo:componentsJsonSha256 ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 64 ; sh:maxLength 64 ; ] ;
+    sh:property [ sh:path ulo:atlasPngPath ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ; ] ;
+    sh:property [ sh:path ulo:atlasPngSha256 ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 64 ; sh:maxLength 64 ; ] ;
+    sh:property [
+        sh:path prov:wasGeneratedBy ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class ulo:ExtractionActivity ;
+    ] .
+
+# Aturan 7: Relasi fitur lengkap & tidak boleh melibatkan fitur not_recoverable
+ulo:FeatureRelationShape
+    a sh:NodeShape ;
+    sh:targetClass ulo:FeatureRelation ;
+    sh:property [ sh:path ulo:sourceFeature ; sh:minCount 1 ; sh:maxCount 1 ; sh:class ulo:Feature ; ] ;
+    sh:property [ sh:path ulo:targetFeature ; sh:minCount 1 ; sh:maxCount 1 ; sh:class ulo:Feature ; ] ;
+    sh:property [ sh:path ulo:relationType ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "turunan" "empiris" ) ; ] ;
+    sh:property [ sh:path ulo:relationValue ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:double ; ] ;
+    sh:property [ sh:path ulo:relationMethod ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ; ] ;
+    sh:property [ sh:path prov:wasGeneratedBy ; sh:minCount 1 ; sh:maxCount 1 ; ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Relasi fitur tidak boleh melibatkan fitur berstatus not_recoverable." ;
+        sh:select """
+            PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+            SELECT $this ?feat
+            WHERE {
+                { $this ulo:sourceFeature ?feat . }
+                UNION
+                { $this ulo:targetFeature ?feat . }
+                ?feat ulo:recoverabilityStatus "not_recoverable" .
+            }
+        """ ;
+    ] .

@@ -1,0 +1,25 @@
+PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?claimId ?status ?origin ?citation ?page ?quote ?evidenceRelation ?reviewer ?reviewedAt ?decision
+WHERE {
+    ?claim a ulo:CulturalClaim ;
+           ulo:claimId ?claimId ;
+           ulo:claimStatus ?status .
+    OPTIONAL { ?claim ulo:claimOrigin ?origin . }
+    OPTIONAL {
+        ?claim ulo:hasEvidence ?ev .
+        ?ev ulo:pageNumber ?page ;
+            ulo:quoteText ?quote ;
+            ulo:evidenceRelation ?evidenceRelation ;
+            ulo:fromDocument ?doc .
+        ?doc ulo:citation ?citation .
+    }
+    OPTIONAL {
+        ?claim ulo:hasAssessment ?asmt .
+        ?asmt ulo:newStatus "Terkonfirmasi" ;
+              ulo:reviewerName ?reviewer ;
+              ulo:reviewedAt ?reviewedAt ;
+              ulo:decision ?decision .
+    }
+}
+ORDER BY ?claimId ?page ?reviewedAt

@@ -1,0 +1,18 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?feature ?featureCode ?featureGroup ?featureValue ?featureUnit ?recoverabilityStatus ?statusReason
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             prov:wasDerivedFrom ?image ;
+             ulo:hasFeature ?feature .
+    FILTER NOT EXISTS { ?newer a ulo:FeatureProfile ; prov:wasRevisionOf ?profile . }
+    ?image ulo:designId "__DESIGN_ID__" .
+    ?feature ulo:featureCode ?featureCode ;
+             ulo:featureGroup ?featureGroup ;
+             ulo:recoverabilityStatus ?recoverabilityStatus .
+    OPTIONAL { ?feature ulo:featureValue ?featureValue . }
+    OPTIONAL { ?feature ulo:featureUnit ?featureUnit . }
+    OPTIONAL { ?feature ulo:statusReason ?statusReason . }
+}
+ORDER BY ?featureGroup ?featureCode

@@ -1,0 +1,14 @@
+PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?profile ?profileId ?feature ?featureCode ?featureGroup ?status ?reason
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             ulo:hasFeature ?feature .
+    ?feature ulo:featureCode ?featureCode ;
+             ulo:featureGroup ?featureGroup ;
+             ulo:recoverabilityStatus ?status .
+    FILTER (?status IN ("approximate", "not_recoverable"))
+    OPTIONAL { ?feature ulo:statusReason ?reason . }
+}
+ORDER BY ?profileId ?featureCode

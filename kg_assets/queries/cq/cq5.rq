@@ -1,0 +1,21 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?designId ?latestWs ?latestVersion ?latestPdf ?profile ?prevWs ?prevVersion ?prevPdf
+WHERE {
+    ?latestWs a ulo:WorksheetDraft ;
+              ulo:designId ?designId ;
+              ulo:worksheetVersion ?latestVersion ;
+              ulo:derivedFromProfile ?profile ;
+              ulo:pdfPath ?latestPdf .
+    FILTER NOT EXISTS {
+        ?newer a ulo:WorksheetDraft ;
+               prov:wasRevisionOf ?latestWs .
+    }
+    OPTIONAL {
+        ?latestWs prov:wasRevisionOf ?prevWs .
+        ?prevWs ulo:worksheetVersion ?prevVersion ;
+                ulo:pdfPath ?prevPdf .
+    }
+}
+ORDER BY ?designId

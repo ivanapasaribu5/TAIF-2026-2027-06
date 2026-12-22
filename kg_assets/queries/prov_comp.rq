@@ -1,0 +1,47 @@
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX ulo:  <https://ditenun.del.ac.id/ulograph/ontology#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?totalEntities ?traceableEntities
+       (IF(?totalEntities = 0, 0.0, xsd:double(?traceableEntities) / xsd:double(?totalEntities)) AS ?provComp)
+WHERE {
+    {
+        SELECT (COUNT(DISTINCT ?e) AS ?totalEntities)
+        WHERE {
+            { ?e a ulo:FeatureProfile . }
+            UNION { ?e a ulo:Feature . }
+            UNION { ?e a ulo:CulturalClaim . }
+        }
+    }
+    {
+        SELECT (COUNT(DISTINCT ?e) AS ?traceableEntities)
+        WHERE {
+            {
+                ?e a ulo:FeatureProfile ;
+                   prov:wasGeneratedBy ?act .
+                ?act prov:used ?img ;
+                     ulo:usesMethod ?m ;
+                     ulo:usesParameters ?p .
+            }
+            UNION
+            {
+                ?e a ulo:Feature ;
+                   prov:wasGeneratedBy ?act .
+                ?act prov:used ?img ;
+                     ulo:usesMethod ?m ;
+                     ulo:usesParameters ?p .
+            }
+            UNION
+            {
+                ?e a ulo:CulturalClaim ;
+                   prov:wasGeneratedBy ?recAct ;
+                   ulo:claimStatus ?st .
+                FILTER (
+                    (?st = "Tercatat" && EXISTS { ?e ulo:claimOrigin ?org . }) ||
+                    (?st = "Bersumber" && EXISTS { ?e ulo:hasEvidence ?ev . ?ev ulo:fromDocument ?doc . }) ||
+                    (?st = "Terkonfirmasi" && EXISTS { ?e ulo:hasAssessment ?a . ?a ulo:newStatus "Terkonfirmasi" . })
+                )
+            }
+        }
+    }
+}

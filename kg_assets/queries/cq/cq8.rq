@@ -1,0 +1,19 @@
+PREFIX ulo: <https://ditenun.del.ac.id/ulograph/ontology#>
+
+SELECT ?profileId ?hexCode ?areaRatio ?role ?paletteCode ?eqCodes ?deltaE00 ?withinThreshold
+WHERE {
+    ?profile a ulo:FeatureProfile ;
+             ulo:profileId ?profileId ;
+             ulo:hasColorSwatch ?swatch .
+    ?swatch ulo:hexCode ?hexCode ;
+            ulo:areaRatio ?areaRatio .
+    OPTIONAL { ?swatch ulo:colorRole ?role . }
+    OPTIONAL {
+        ?swatch ulo:hasNearestCandidate ?cand .
+        ?cand ulo:paletteCode ?paletteCode ;
+              ulo:deltaE00 ?deltaE00 ;
+              ulo:withinThreshold ?withinThreshold .
+        OPTIONAL { ?cand ulo:equivalentCodes ?eqCodes . }
+    }
+}
+ORDER BY ?profileId DESC(?areaRatio) ?deltaE00
