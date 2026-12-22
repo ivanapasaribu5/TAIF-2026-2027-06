@@ -1,0 +1,22 @@
+{
+  "ulos_list": {
+    "status": "error",
+    "error": "HTTP Error 500: Internal Server Error"
+  },
+  "ulos_count": {
+    "status": "error",
+    "error": "HTTP Error 500: Internal Server Error"
+  },
+  "weavers_count": {
+    "status": "error",
+    "error": "HTTP Error 500: Internal Server Error"
+  },
+  "weavers_list": {
+    "status": "error",
+    "error": "HTTP Error 500: Internal Server Error"
+  },
+  "generate_ulos": {
+    "status": "error",
+    "error": "HTTP Error 500: Internal Server Error"
+  }
+}

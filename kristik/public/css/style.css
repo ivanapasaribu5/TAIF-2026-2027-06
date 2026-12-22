@@ -1,0 +1,250 @@
+body {
+  font-size: 14px !important;
+}
+/* Footer */
+.footer {
+  background-color: #f5f5f5;
+  /* position: absolute; */
+  bottom: 0;
+}
+
+/* .card {
+  margin-top: 200px;
+} */
+
+.nav-item:last-child{
+  background: #343a40;
+  border-radius: 3px;
+  margin-left: 1.5rem;
+}
+
+.nav-item:last-child .nav-link {
+  color: white;
+  padding-right: 20px;
+  padding-left: 20px;
+}
+
+.nav-link {
+  padding: 0.2rem 1rem;
+}
+
+.showcase-wrapper .showcase-main .showcase-img{
+  height: 200px;
+  background: #f8f9fa;
+  background-image: url('../img/cover.jpg');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: 50% 50%;
+}
+
+.tagline-nav {
+  margin-top: 10px;
+}
+
+.tagline-nav a {
+  border: 1px solid #343a40;
+  border-radius: 5px;
+  color: #343a40;
+  font-size: 16px;
+  padding: 0.1rem 1rem;
+  padding-left: 50px;
+  padding-right: 50px;
+  text-decoration: none;
+}
+
+.tagline-nav a:first-child {
+  background-color: #343a40;
+  color: #f5f5f5;
+  margin-right: 10px;
+}
+
+.tagline-nav a:first-child:hover {
+  background-color: rgba(0, 0, 0, 0.8);
+  /* color: #343a40; */
+}
+
+.tagline-nav a:last-child:hover {
+  background-color: #6c757d;
+  color: #f5f5f5;
+}
+
+.content-text {
+  padding-top: 20px;
+}
+
+.content-img img{
+  height: 100%;
+  width: 100%;
+  /* object-fit: contain; */
+}
+
+.main-sidebar {
+  /* background-color: #343a40; */
+  position: absolute;
+  height: 100%;
+  width: 230px;
+  z-index: 810;
+}
+
+.content-wrapper {
+  width: 100%;
+  padding-right: 15px;
+  padding-left: 15px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.user-panel {
+  padding: 10px ;
+  background: #6c757d;
+  width: 100%;
+}
+
+.user-panel .image {
+  margin-top: 30px;
+}
+
+.user-panel .image>img {
+  max-width: 100px;
+  margin: 10px 20px;
+  border-radius: 50%;
+}
+
+.user-panel .info {
+  margin-left: 25px;
+}
+.user-panel .info p{
+  color: #f8f9fa;
+  font-weight: 500;
+  margin: 0;
+}
+.main-sidebar ul {
+  list-style-type: none;
+}
+
+.main-sidebar ul:first-of-type {
+  border-bottom: 2px solid rgba(0, 0, 0, 0.08);
+}
+
+.sidebar-menu {
+  margin: 0;
+  padding: 0;
+}
+
+ul.sidebar-menu li {
+  margin: 20px;
+}
+
+ul.sidebar-menu li a {
+  display: block;
+  color: #343a40;
+  text-decoration: none;
+  font-size: 16px;
+}
+
+ul.sidebar-menu li a:hover {
+  font-weight: bolder;
+  padding-left: 10px;
+  transition: 0.5s;
+}
+
+ul.sidebar-menu li a i {
+  color: #6c757d;
+  padding-right: 20px;
+}
+
+.main-content {
+  position: absolute;
+  margin-left: 230px;
+  height: 100%;
+  width: calc(100% - 230px);
+}
+
+.user-img-wrapper .img-opt img {
+  width: 75px;
+  height: 75px;
+  border: 1px solid #6c757d;
+  border-radius: 50%;
+}
+
+.btn {
+  min-width: 100px;
+}
+
+.auth-bg {
+  background-image: url('../img/misc/login-left-bg.png'), url('../img/misc/login-right-bg.png');
+  background-position: left, right;
+  background-size: 30%;
+  background-repeat: repeat-y;
+}
+
+/* Custom Radio */
+.custom-radio-container {
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.custom-radio input {
+  display: none;
+}
+
+.custom-radio-btn {
+  margin: 10px;
+  width: 120px;
+  height: 120px;
+  border: 1px solid transparent;
+  display: inline-block;
+  border-radius: 10px;
+  position: relative;
+  text-align: center;
+  box-shadow: 0 0 20px #c3c3c367;
+  cursor: pointer;
+}
+
+.custom-radio-btn>i {
+  color: white;
+  background-color: #3355b5;
+  font-size: 14px;
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) scale(2);
+  border-radius: 50%;
+  padding: 3px;
+  transition: 0.2s;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.custom-radio-btn .job-icon {
+  width: 60px;
+  height: 60px;
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.custom-radio-btn .job-icon i {
+  color: #1b2842;
+  line-height: 60px;
+  font-size: 50px;
+}
+
+.custom-radio-btn .job-icon h5 {
+  color: #1b2842;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.custom-radio input:checked + .custom-radio-btn {
+  border: 3px solid #3355b5;
+}
+
+.custom-radio input:checked + .custom-radio-btn > i {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
