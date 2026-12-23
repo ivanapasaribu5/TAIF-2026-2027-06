@@ -4,6 +4,8 @@ active_pair: nyata_harungguan
 
 defaults:
   output_root: "data/outputs/runs"
+  shared_duckdb: "data/outputs/shared/ulograph.duckdb"
+  shared_oxigraph_dir: "data/outputs/shared/oxigraph_db"
   config_path: "configs/params_v1.yaml"
   claims_file: "data/inputs/claims/corpus_claims.json"
   extra_claims_file: null

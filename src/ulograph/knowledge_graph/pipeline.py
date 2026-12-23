@@ -207,12 +207,187 @@ class UloGraphKG:
                     g.add((_ox_to_rdflib(q.subject), _ox_to_rdflib(q.predicate), _ox_to_rdflib(q.object)))
         return g
 
+    def _collect_profile_quads_by_node(self, fp_node: ox.NamedNode) -> list[ox.Quad]:
+        """Kumpulkan semua quad milik satu FeatureProfile di GRAPH_VISUAL (tanpa menyentuh node bersama)."""
+        ng = ox.NamedNode(GRAPH_VISUAL)
+        owned_nodes: set[Any] = {fp_node}
+
+        child_preds = (
+            ULO.hasFeature,
+            ULO.hasLajur,
+            ULO.hasMotifGroup,
+            ULO.hasMotifArtifact,
+            ULO.hasColorSwatch,
+            ULO.hasDigitalGrid,
+            ULO.hasFeatureRelation,
+        )
+        for pred in child_preds:
+            for q in self.store.quads_for_pattern(fp_node, _rdflib_to_ox(pred), None, ng):
+                owned_nodes.add(q.object)
+                if pred == ULO.hasColorSwatch:
+                    for cq in self.store.quads_for_pattern(
+                        q.object, _rdflib_to_ox(ULO.hasNearestCandidate), None, ng
+                    ):
+                        owned_nodes.add(cq.object)
+
+        # Aktivitas ekstraksi & parameter hanya dihapus bila tidak dipakai FeatureProfile lain
+        for q in self.store.quads_for_pattern(fp_node, _rdflib_to_ox(PROV.wasGeneratedBy), None, ng):
+            act_node = q.object
+            other_users = [
+                uq
+                for uq in self.store.quads_for_pattern(None, _rdflib_to_ox(PROV.wasGeneratedBy), act_node, ng)
+                if uq.subject != fp_node
+                and any(
+                    True
+                    for _ in self.store.quads_for_pattern(
+                        uq.subject, _rdflib_to_ox(RDF.type), _rdflib_to_ox(ULO.FeatureProfile), ng
+                    )
+                )
+            ]
+            if not other_users:
+                owned_nodes.add(act_node)
+                for pq in self.store.quads_for_pattern(act_node, _rdflib_to_ox(ULO.usesParameters), None, ng):
+                    owned_nodes.add(pq.object)
+
+        quads: list[ox.Quad] = []
+        seen: set[ox.Quad] = set()
+        for node in owned_nodes:
+            for q in self.store.quads_for_pattern(node, None, None, ng):
+                if q not in seen:
+                    seen.add(q)
+                    quads.append(q)
+        return quads
+
+    def _collect_profile_quads(self, profile_id: str) -> list[ox.Quad]:
+        fp_node = ox.NamedNode(str(DATA[f"profile/{_slug(profile_id)}"]))
+        return self._collect_profile_quads_by_node(fp_node)
+
+    def _collect_design_quads(self, design_id: str) -> list[ox.Quad]:
+        """Kumpulkan seluruh quad milik satu design_id di GRAPH_VISUAL dan GRAPH_LINKING."""
+        ng_vis = ox.NamedNode(GRAPH_VISUAL)
+        ng_lnk = ox.NamedNode(GRAPH_LINKING)
+        img_node = ox.NamedNode(str(DATA[f"image/{_slug(design_id)}"]))
+        rec_node = ox.NamedNode(str(DATA[f"design_record/{_slug(design_id)}"]))
+
+        quads: list[ox.Quad] = []
+        seen: set[ox.Quad] = set()
+
+        def _add(q: ox.Quad) -> None:
+            if q not in seen:
+                seen.add(q)
+                quads.append(q)
+
+        # 1. Semua FeatureProfile milik design_id (via prov:wasDerivedFrom img_node atau prefix FP-<did>-)
+        fp_nodes: set[Any] = set()
+        for q in self.store.quads_for_pattern(None, _rdflib_to_ox(PROV.wasDerivedFrom), img_node, ng_vis):
+            if any(
+                True
+                for _ in self.store.quads_for_pattern(
+                    q.subject, _rdflib_to_ox(RDF.type), _rdflib_to_ox(ULO.FeatureProfile), ng_vis
+                )
+            ):
+                fp_nodes.add(q.subject)
+        fp_prefix = f"FP-{design_id}-"
+        for q in self.store.quads_for_pattern(None, _rdflib_to_ox(ULO.profileId), None, ng_vis):
+            if isinstance(q.object, ox.Literal) and q.object.value.startswith(fp_prefix):
+                fp_nodes.add(q.subject)
+
+        for fp_node in fp_nodes:
+            for q in self._collect_profile_quads_by_node(fp_node):
+                _add(q)
+
+        # 2. Semua WorksheetDraft milik design_id atau berasal dari profilnya
+        ws_nodes: set[Any] = set()
+        for q in self.store.quads_for_pattern(None, _rdflib_to_ox(ULO.designId), ox.Literal(design_id), ng_vis):
+            if any(
+                True
+                for _ in self.store.quads_for_pattern(
+                    q.subject, _rdflib_to_ox(RDF.type), _rdflib_to_ox(ULO.WorksheetDraft), ng_vis
+                )
+            ):
+                ws_nodes.add(q.subject)
+        for fp_node in fp_nodes:
+            for q in self.store.quads_for_pattern(None, _rdflib_to_ox(ULO.derivedFromProfile), fp_node, ng_vis):
+                ws_nodes.add(q.subject)
+        for ws_node in ws_nodes:
+            for q in self.store.quads_for_pattern(ws_node, None, None, ng_vis):
+                _add(q)
+            for q in self.store.quads_for_pattern(None, None, ws_node, ng_vis):
+                _add(q)
+
+        # 3. Node DesignImage itu sendiri
+        for q in self.store.quads_for_pattern(img_node, None, None, ng_vis):
+            _add(q)
+        for q in self.store.quads_for_pattern(None, None, img_node, ng_vis):
+            _add(q)
+
+        # 4. Lapisan penghubung (DesignRecord + WeaverCheck milik design_id; node Weaver tetap dipertahankan)
+        wc_nodes: set[Any] = set()
+        for q in self.store.quads_for_pattern(rec_node, _rdflib_to_ox(ULO.hasWeaverCheck), None, ng_lnk):
+            wc_nodes.add(q.object)
+        for q in self.store.quads_for_pattern(rec_node, None, None, ng_lnk):
+            _add(q)
+        for q in self.store.quads_for_pattern(None, None, rec_node, ng_lnk):
+            _add(q)
+        for wc_node in wc_nodes:
+            for q in self.store.quads_for_pattern(wc_node, None, None, ng_lnk):
+                _add(q)
+
+        return quads
+
+    def purge_profile(self, profile_id: str) -> int:
+        """Hapus seluruh quad lama milik satu profile_id dari GRAPH_VISUAL."""
+        quads = self._collect_profile_quads(profile_id)
+        for q in quads:
+            self.store.remove(q)
+        return len(quads)
+
+    def purge_design(self, design_id: str) -> int:
+        """Hapus seluruh quad milik satu design_id dari GRAPH_VISUAL & GRAPH_LINKING (untuk timpa/hapus versi)."""
+        quads = self._collect_design_quads(design_id)
+        for q in quads:
+            self.store.remove(q)
+        return len(quads)
+
+    def _collect_claims_quads(self, claim_ids: list[str]) -> list[ox.Quad]:
+        """Kumpulkan quad lama untuk daftar claim_id di GRAPH_CULTURAL agar pembaruan klaim bebas duplikat."""
+        ng = ox.NamedNode(GRAPH_CULTURAL)
+        owned_nodes: set[Any] = set()
+        old_rec_acts: set[Any] = set()
+        for cid in claim_ids:
+            c_node = ox.NamedNode(str(DATA[f"claim/{_slug(cid)}"]))
+            owned_nodes.add(c_node)
+            for pred in (ULO.hasContext, ULO.hasEvidence, ULO.hasAssessment):
+                for q in self.store.quads_for_pattern(c_node, _rdflib_to_ox(pred), None, ng):
+                    owned_nodes.add(q.object)
+            for q in self.store.quads_for_pattern(c_node, _rdflib_to_ox(PROV.wasGeneratedBy), None, ng):
+                old_rec_acts.add(q.object)
+
+        # Hapus RecordingActivity lama hanya bila tidak lagi dipakai klaim lain di luar batch ini
+        for act in old_rec_acts:
+            still_used = any(
+                uq.subject not in owned_nodes
+                for uq in self.store.quads_for_pattern(None, _rdflib_to_ox(PROV.wasGeneratedBy), act, ng)
+            )
+            if not still_used:
+                owned_nodes.add(act)
+
+        quads: list[ox.Quad] = []
+        seen: set[ox.Quad] = set()
+        for node in owned_nodes:
+            for q in self.store.quads_for_pattern(node, None, None, ng):
+                if q not in seen:
+                    seen.add(q)
+                    quads.append(q)
+        return quads
+
     def validate_and_commit(
         self,
         candidate_graph: Graph,
         target_graph_iri: str,
         label: str,
         context_graphs: list[str] | None = None,
+        replace_quads: list[ox.Quad] | None = None,
     ) -> ValidationOutcome:
         """Alur 4 langkah Subbab 2.5.4: staging RDFLib -> konteks Oxigraph -> pySHACL -> commit/reject."""
         staging = Graph()
@@ -220,9 +395,12 @@ class UloGraphKG:
         staging.bind("data", DATA)
         staging.bind("prov", PROV)
 
+        excluded = set(replace_quads) if replace_quads else set()
         if context_graphs:
             for gi in context_graphs:
                 for q in self.store.quads_for_pattern(None, None, None, ox.NamedNode(gi)):
+                    if q in excluded:
+                        continue
                     staging.add(
                         (_ox_to_rdflib(q.subject), _ox_to_rdflib(q.predicate), _ox_to_rdflib(q.object))
                     )
@@ -238,6 +416,9 @@ class UloGraphKG:
         )
 
         if conforms:
+            if replace_quads:
+                for q in replace_quads:
+                    self.store.remove(q)
             added = self._load_graph_direct(candidate_graph, target_graph_iri)
             return ValidationOutcome(
                 conforms=True,
@@ -495,18 +676,51 @@ class UloGraphKG:
 
     def ingest_feature_profile(self, profile: FeatureProfile) -> tuple[ValidationOutcome, ValidationOutcome]:
         vg, lg = self.build_feature_profile_graph(profile)
+
+        # Kumpulkan quad lama milik profile_id & DesignImage ini agar re-ingest/timpa bersifat atomik & bebas duplikat
+        ng_vis = ox.NamedNode(GRAPH_VISUAL)
+        img_node = ox.NamedNode(str(DATA[f"image/{_slug(profile.design_metadata.design_id)}"]))
+        replace_visual = self._collect_profile_quads(profile.profile_id)
+        seen_vis = set(replace_visual)
+        for q in self.store.quads_for_pattern(img_node, None, None, ng_vis):
+            if q not in seen_vis:
+                seen_vis.add(q)
+                replace_visual.append(q)
+
         out_v = self.validate_and_commit(
             vg,
             GRAPH_VISUAL,
             label=f"profile_{profile.profile_id}",
             context_graphs=[GRAPH_VISUAL],
+            replace_quads=replace_visual or None,
         )
+
+        # Pada lapisan penghubung, jaga agar isTypeVerified / aboutDesignImage / hasUlosType tidak ganda
+        ng_lnk = ox.NamedNode(GRAPH_LINKING)
+        rec_node = ox.NamedNode(str(DATA[f"design_record/{_slug(profile.design_metadata.design_id)}"]))
+        existing_verified = list(
+            self.store.quads_for_pattern(rec_node, _rdflib_to_ox(ULO.isTypeVerified), None, ng_lnk)
+        )
+        has_existing_checks = any(
+            True for _ in self.store.quads_for_pattern(rec_node, _rdflib_to_ox(ULO.hasWeaverCheck), None, ng_lnk)
+        )
+        replace_linking: list[ox.Quad] = []
+        for pred in (ULO.aboutDesignImage, ULO.hasUlosType):
+            replace_linking.extend(self.store.quads_for_pattern(rec_node, _rdflib_to_ox(pred), None, ng_lnk))
+        if has_existing_checks and existing_verified:
+            # Pertahankan status verifikasi penenun yang sudah ada bila profil tambahan di-ingest
+            rec_uri = DATA[f"design_record/{_slug(profile.design_metadata.design_id)}"]
+            lg.remove((rec_uri, ULO.isTypeVerified, None))
+        else:
+            replace_linking.extend(existing_verified)
+
         out_l = (
             self.validate_and_commit(
                 lg,
                 GRAPH_LINKING,
                 label=f"linking_{profile.design_metadata.design_id}",
                 context_graphs=[GRAPH_VISUAL, GRAPH_CULTURAL, GRAPH_LINKING],
+                replace_quads=replace_linking or None,
             )
             if out_v.conforms
             else ValidationOutcome(False, GRAPH_LINKING, "Dibatalkan karena visual graph gagal SHACL.")
@@ -613,7 +827,14 @@ class UloGraphKG:
 
     def ingest_claims(self, claims: list[CulturalClaim], label: str = "claims_batch") -> ValidationOutcome:
         cg = self.build_claims_graph(claims)
-        return self.validate_and_commit(cg, GRAPH_CULTURAL, label=label, context_graphs=[GRAPH_CULTURAL])
+        replace_cultural = self._collect_claims_quads([cl.claim_id for cl in claims])
+        return self.validate_and_commit(
+            cg,
+            GRAPH_CULTURAL,
+            label=label,
+            context_graphs=[GRAPH_CULTURAL],
+            replace_quads=replace_cultural or None,
+        )
 
     def ingest_worksheet(self, record: WorksheetRecord, derived_from_iris: list[str] | None = None) -> ValidationOutcome:
         wg = Graph()
@@ -638,11 +859,14 @@ class UloGraphKG:
         if record.previous_version_iri:
             wg.add((w_uri, PROV.wasRevisionOf, URIRef(record.previous_version_iri)))
 
+        w_node = ox.NamedNode(str(w_uri))
+        replace_ws = list(self.store.quads_for_pattern(w_node, None, None, ox.NamedNode(GRAPH_VISUAL)))
         return self.validate_and_commit(
             wg,
             GRAPH_VISUAL,
             label=f"worksheet_{record.worksheet_id}",
             context_graphs=[GRAPH_VISUAL],
+            replace_quads=replace_ws or None,
         )
 
     def run_sparql(self, query: str) -> list[dict[str, str | None]]:

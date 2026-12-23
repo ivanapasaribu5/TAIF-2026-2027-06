@@ -57,6 +57,9 @@ from ulograph.worksheet.pdf_builder import generate_worksheet_pdf
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+# Toggle sementara untuk Tahap 9 (ubah ke True bila ingin mengaktifkan kembali)
+ENABLE_STAGE_9 = False
+
 STAGE_TITLES: dict[str, str] = {
     "1": "Tahap 1 — Cek Lingkungan & Konfigurasi",
     "2": "Tahap 2 — Cek Palet Warna & Data Klaim",
@@ -76,6 +79,8 @@ def _get_stage_files(stage_num: str, pair: dict[str, Any] | None = None) -> list
     img_p = str(p.get("image_path", "-"))
     clm_p = str(p.get("claims_file", "data/inputs/claims/corpus_claims.json"))
     out_p = Path(str(p.get("output_root", "data/outputs/runs"))).as_posix()
+    db_p = Path(str(p.get("shared_duckdb", "data/outputs/shared/ulograph.duckdb"))).as_posix()
+    ox_p = Path(str(p.get("shared_oxigraph_dir", "data/outputs/shared/oxigraph_db"))).as_posix()
 
     mapping: dict[str, list[tuple[str, str]]] = {
         "1": [
@@ -105,18 +110,20 @@ def _get_stage_files(stage_num: str, pair: dict[str, Any] | None = None) -> list
         ],
         "7": [
             ("src/ulograph/extraction/elements.py", "Orkestrator pembuat Feature Profile JSON, grid, & artefak motif"),
-            ("src/ulograph/storage/duckdb_store.py", "Penyimpan tabel analitik ke basis data ulograph.duckdb"),
-            (out_p, "Folder versi tujuan (profiles/, artifacts/, grids/, ulograph.duckdb)"),
+            ("src/ulograph/storage/duckdb_store.py", "Penyimpan tabel analitik ke basis data DuckDB terpadu"),
+            (db_p, "Database DuckDB terpadu lintas semua desain & modul"),
+            (out_p, "Folder versi desain (profiles/, artifacts/, grids/)"),
         ],
         "8": [
             ("knowledge_graph_assets/ontology/schema.ttl", "Ontologi 3 lapisan Knowledge Graph (PROV-O)"),
             ("knowledge_graph_assets/validation/shapes.shacl.ttl", "7 aturan gerbang validasi SHACL"),
             ("src/ulograph/knowledge_graph/pipeline.py", "Modul muat Oxigraph, validasi SHACL, & ekspor RDF"),
+            (ox_p, "Graf Oxigraph terpadu lintas semua desain & modul"),
             (clm_p, "Sumber klaim budaya yang dimasukkan ke graf budaya"),
         ],
         "9": [
             ("knowledge_graph_assets/queries/", "16 kueri SPARQL (visual_cq, cultural_cb, audit, worksheet)"),
-            (f"{out_p}/oxigraph_db", "Basis data Knowledge Graph Oxigraph yang dikueri"),
+            (ox_p, "Graf Oxigraph terpadu yang dikueri (lintas semua desain)"),
         ],
         "10": [
             ("src/ulograph/worksheet/weaving_plan.py", "Penyusun rencana tenun, daftar benang, & notasi hitungan lidi"),
@@ -224,6 +231,8 @@ def build_all_pairs_catalog(manifest: dict[str, Any]) -> tuple[dict[str, dict[st
     for key, val in yaml_pairs.items():
         entry = dict(val)
         entry.setdefault("output_root", defaults.get("output_root", "data/outputs/runs"))
+        entry.setdefault("shared_duckdb", defaults.get("shared_duckdb", "data/outputs/shared/ulograph.duckdb"))
+        entry.setdefault("shared_oxigraph_dir", defaults.get("shared_oxigraph_dir", "data/outputs/shared/oxigraph_db"))
         entry.setdefault("config_path", defaults.get("config_path", "configs/params_v1.yaml"))
         entry.setdefault("claims_file", defaults.get("claims_file", "data/inputs/claims/corpus_claims.json"))
         entry.setdefault("weaver_verification_csv", defaults.get("weaver_verification_csv", "data/inputs/group_b/weaver_verification.csv"))
@@ -262,6 +271,8 @@ def build_all_pairs_catalog(manifest: dict[str, Any]) -> tuple[dict[str, dict[st
                 "extra_claims_file": defaults.get("extra_claims_file"),
                 "yarn_palette_codes": palette_codes,
                 "output_root": defaults.get("output_root", "data/outputs/runs"),
+                "shared_duckdb": defaults.get("shared_duckdb", "data/outputs/shared/ulograph.duckdb"),
+                "shared_oxigraph_dir": defaults.get("shared_oxigraph_dir", "data/outputs/shared/oxigraph_db"),
                 "config_path": defaults.get("config_path", "configs/params_v1.yaml"),
                 "weaver_verification_csv": defaults.get("weaver_verification_csv", "data/inputs/group_b/weaver_verification.csv"),
                 "_source": "AUTO",
@@ -415,6 +426,8 @@ def resolve_pair(
     defaults = manifest.get("defaults", {})
     pair = dict(pairs[key])
     pair.setdefault("output_root", defaults.get("output_root", "data/outputs/runs"))
+    pair.setdefault("shared_duckdb", defaults.get("shared_duckdb", "data/outputs/shared/ulograph.duckdb"))
+    pair.setdefault("shared_oxigraph_dir", defaults.get("shared_oxigraph_dir", "data/outputs/shared/oxigraph_db"))
     pair.setdefault("config_path", defaults.get("config_path", "configs/params_v1.yaml"))
     pair.setdefault("claims_file", defaults.get("claims_file", "data/inputs/claims/corpus_claims.json"))
     pair.setdefault("weaver_verification_csv", defaults.get("weaver_verification_csv", "data/inputs/group_b/weaver_verification.csv"))
@@ -505,6 +518,32 @@ def _wipe_version_dir(version_dir: Path) -> None:
         shutil.rmtree(version_dir)
 
 
+def _purge_design_from_shared_stores(design_id: str, pair: dict[str, Any]) -> tuple[int, int]:
+    """Bersihkan data lama design_id dari DuckDB & Oxigraph terpadu saat versi ditimpa atau dihapus."""
+    removed_db = 0
+    removed_quads = 0
+
+    db_path = Path(pair.get("shared_duckdb", "data/outputs/shared/ulograph.duckdb"))
+    if db_path.exists():
+        db = DuckDBStore(db_path=db_path)
+        try:
+            removed_db = db.delete_design(design_id)
+        finally:
+            db.close()
+
+    ox_dir = Path(pair.get("shared_oxigraph_dir", "data/outputs/shared/oxigraph_db"))
+    if ox_dir.exists() and any(ox_dir.iterdir()):
+        _release_kg_cache()
+        kg = UloGraphKG(store_dir=ox_dir)
+        try:
+            removed_quads = kg.purge_design(design_id)
+        finally:
+            del kg
+            _release_kg_cache()
+
+    return removed_db, removed_quads
+
+
 def resolve_versioned_pair(
     manifest: dict[str, Any],
     pair_key: str | None,
@@ -512,13 +551,14 @@ def resolve_versioned_pair(
     on_exists: str = "ask",
     stage_arg: str = "all",
     catalog: dict[str, dict[str, Any]] | None = None,
+    isolated_db: bool = False,
 ) -> tuple[str, dict[str, Any] | None]:
     """Menentukan design_id berversi (otomatis/eksplisit) serta folder output berversi vN.
 
     Jika versi sudah ada, menawarkan pilihan di terminal:
       - Buat versi baru (v{next})
-      - Timpa versi yang ada (hapus seluruh isi lama lalu tulis ulang)
-      - Hapus versi yang sudah ada (lalu keluar)
+      - Timpa versi yang ada (hapus seluruh isi lama di folder + DuckDB + Oxigraph lalu tulis ulang)
+      - Hapus versi yang sudah ada (bersihkan folder + DuckDB + Oxigraph lalu keluar)
     """
     key, pair, defaults = resolve_pair(manifest, pair_key, catalog=catalog)
     base_output_root = Path(pair["output_root"])
@@ -526,38 +566,40 @@ def resolve_versioned_pair(
     existing = list_existing_versions(base_output_root, key)
     next_v = (max(existing) + 1) if existing else 1
 
-    # Tahap baca-saja (1, 2, 3, 4, 6) tidak membuat folder versi baru atau memicu timpa/hapus
-    if stage_arg in {"1", "2", "3", "4", "6"} and version_arg.lower() == "auto" and on_exists == "ask":
-        chosen_v = max(existing) if existing else 1
-        ver_dir = base_output_root / key / f"v{chosen_v}"
-        pair["version"] = chosen_v
-        pair["design_id_prefix"] = prefix
-        pair["design_id"] = f"{prefix}-v{chosen_v}"
-        pair["output_root"] = str(ver_dir)
-        return key, pair
-
-    # Tahap lanjutan (8, 9, 10) memakai versi terakhir jika --version auto
-    if stage_arg in {"8", "9", "10"} and version_arg.lower() == "auto":
-        if not existing:
-            raise FileNotFoundError(
-                f"Belum ada versi output untuk '{key}' di {base_output_root / key}. Jalankan Tahap 7 atau 'all' dahulu."
-            )
-        chosen_v = max(existing)
-        ver_dir = base_output_root / key / f"v{chosen_v}"
-        pair["version"] = chosen_v
-        pair["design_id_prefix"] = prefix
-        pair["design_id"] = f"{prefix}-v{chosen_v}"
-        pair["output_root"] = str(ver_dir)
-        return key, pair
-
     explicit = version_arg.lower() != "auto"
+    explicit_v: int | None = None
     if explicit:
         m = re.fullmatch(r"v?(\d+)", version_arg.strip(), flags=re.IGNORECASE)
         if not m or int(m.group(1)) < 1:
             raise ValueError(f"--version tidak valid: '{version_arg}'. Gunakan 'auto' atau angka >= 1 (mis. 1, v2).")
-        target_v = int(m.group(1))
-    else:
-        target_v = max(existing) if existing else 1
+        explicit_v = int(m.group(1))
+
+    # Tahap baca-saja (1, 2, 3, 4, 6) tidak membuat folder versi baru atau menimpa output
+    if stage_arg in {"1", "2", "3", "4", "6"} and on_exists.lower() != "delete":
+        chosen_v = explicit_v if explicit_v is not None else (max(existing) if existing else 1)
+        ver_dir = base_output_root / key / f"v{chosen_v}"
+        pair["version"] = chosen_v
+        pair["design_id_prefix"] = prefix
+        pair["design_id"] = f"{prefix}-v{chosen_v}"
+        pair["output_root"] = str(ver_dir)
+        return key, pair
+
+    # Tahap lanjutan (8, 9, 10) selalu membaca folder versi yang sudah ada (jangan hapus/timpa profil Tahap 7)
+    if stage_arg in {"8", "9", "10"} and on_exists.lower() != "delete":
+        chosen_v = explicit_v if explicit_v is not None else (max(existing) if existing else None)
+        if chosen_v is None or not (base_output_root / key / f"v{chosen_v}").exists():
+            raise FileNotFoundError(
+                f"Belum ada versi output untuk '{key}' (v{chosen_v or 1}) di {base_output_root / key}. "
+                "Jalankan Tahap 7 atau '--all' dahulu."
+            )
+        ver_dir = base_output_root / key / f"v{chosen_v}"
+        pair["version"] = chosen_v
+        pair["design_id_prefix"] = prefix
+        pair["design_id"] = f"{prefix}-v{chosen_v}"
+        pair["output_root"] = str(ver_dir)
+        return key, pair
+
+    target_v = explicit_v if explicit_v is not None else (max(existing) if existing else 1)
 
     target_dir = base_output_root / key / f"v{target_v}"
     already_exists = target_dir.exists()
@@ -589,14 +631,29 @@ def resolve_versioned_pair(
                 action = "overwrite" if explicit else "new"
                 print(f"[VERSI] Mode non-interaktif: otomatis memilih '{action}' untuk '{key}' (v{target_v}).")
 
+        old_design_id = f"{prefix}-v{target_v}"
         if action == "delete":
             _wipe_version_dir(target_dir)
-            print(f"[VERSI] Versi v{target_v} ({prefix}-v{target_v}) beserta seluruh outputnya di {target_dir.as_posix()} telah DIHAPUS.")
+            if not isolated_db:
+                rm_db, rm_ox = _purge_design_from_shared_stores(old_design_id, pair)
+                print(
+                    f"[VERSI] Versi v{target_v} ({old_design_id}) telah DIHAPUS "
+                    f"(folder {target_dir.as_posix()} | DuckDB -{rm_db} baris | Oxigraph -{rm_ox} quad)."
+                )
+            else:
+                print(f"[VERSI] Versi v{target_v} ({old_design_id}) beserta seluruh outputnya di {target_dir.as_posix()} telah DIHAPUS.")
             return key, None
         elif action == "overwrite":
             _wipe_version_dir(target_dir)
+            if not isolated_db:
+                rm_db, rm_ox = _purge_design_from_shared_stores(old_design_id, pair)
+                print(
+                    f"[VERSI] Versi v{target_v} ({old_design_id}) ditimpa: "
+                    f"isi lama dihapus (DuckDB -{rm_db} baris | Oxigraph -{rm_ox} quad) & akan diganti baru."
+                )
+            else:
+                print(f"[VERSI] Versi v{target_v} ({old_design_id}) ditimpa: seluruh isi lama dihapus & akan diganti baru.")
             chosen_v = target_v
-            print(f"[VERSI] Versi v{target_v} ({prefix}-v{target_v}) ditimpa: seluruh isi lama dihapus & akan diganti baru.")
         elif action == "new":
             chosen_v = next_v
             print(f"[VERSI] Membuat versi baru: v{chosen_v} ({prefix}-v{chosen_v}).")
@@ -755,7 +812,10 @@ def stage_2(pair: dict[str, Any]) -> None:
     claims, skipped = load_claims_from_corpus(claims_path)
     matching = [c for c in claims if c.ulos_type.value == pair["ulos_type"]]
     print(f"  Valid lingkup   : {len(claims)} klaim (dilewati luar lingkup/Umum: {skipped})")
-    print(f"  Cocok {pair['ulos_type']:<10}: {len(matching)} klaim -> {[c.claim_id for c in matching]}")
+    print(f"  Cocok {pair['ulos_type']:<10}: {len(matching)} klaim")
+    for mc in matching[:3]:
+        snip = (mc.statement[:82] + "...") if len(mc.statement) > 85 else mc.statement
+        print(f"    - [{mc.claim_id}] ({mc.status.value} | asal={mc.origin or '-'}): {snip}")
     if pair.get("extra_claims_file"):
         ep = Path(pair["extra_claims_file"])
         extra = json.loads(ep.read_text(encoding="utf-8"))
@@ -832,9 +892,22 @@ def stage_5(pair: dict[str, Any]) -> None:
     print(f"  Status grid : {rec.status.value} | Catatan: {rec.status_reason or 'grid seragam penuh'}")
     if rec.grid is not None and rec.status in (RecoverabilityStatus.EXACT, RecoverabilityStatus.APPROXIMATE):
         print(f"  Sel & grid  : {rec.cell_w}x{rec.cell_h} px | matriks={rec.grid.shape} | rasio ragu={rec.ambiguous_ratio}")
-        print(f"  S1={sf.s1_density.value} | S2h={sf.s2h_horizontal_thickness.value} | S2v={sf.s2v_vertical_thickness.value}")
-        print(f"  S3h={sf.s3h_horizontal_periodicity.value} | S3v={sf.s3v_vertical_periodicity.value} ({sf.s3v_vertical_periodicity.status.value})")
-        print(f"  S4 count={sf.s4_component_count.value} | S5 unique={sf.s5_unique_row_ratio.value} | hamming={sf.s5_mean_hamming_distance.value}")
+        struct_items = [
+            ("Kepadatan motif (S1)", sf.s1_density),
+            ("Ketebalan garis horizontal (S2h)", sf.s2h_horizontal_thickness),
+            ("Ketebalan garis vertikal (S2v)", sf.s2v_vertical_thickness),
+            ("Periodisitas horizontal (S3h)", sf.s3h_horizontal_periodicity),
+            ("Periodisitas vertikal (S3v)", sf.s3v_vertical_periodicity),
+            ("Jumlah komponen motif (S4_count)", sf.s4_component_count),
+            ("Proporsi motif kecil (S4_small_ratio)", sf.s4_small_motif_ratio),
+            ("Keragaman bentuk motif (S4_shape_diversity)", sf.s4_shape_diversity),
+            ("Rasio baris unik (S5_unique_row_ratio)", sf.s5_unique_row_ratio),
+            ("Rata-rata jarak Hamming antarbaris (S5_hamming)", sf.s5_mean_hamming_distance),
+        ]
+        print("  Fitur Struktural (S1–S5):")
+        for label, meas in struct_items:
+            val_txt = "-" if meas.value is None else f"{meas.value}"
+            print(f"    - {label:<48} : {val_txt} ({meas.status.value})")
         if sf.n_horizontal_runs and sf.n_non_ambiguous_cells:
             derived = (sf.n_horizontal_runs * float(sf.s2h_horizontal_thickness.value)) / sf.n_non_ambiguous_cells
             print(f"  Cek turunan : |S1 - N_runs*S2h/N_valid| = {abs(float(sf.s1_density.value) - derived):.8f}")
@@ -844,7 +917,7 @@ def stage_5(pair: dict[str, Any]) -> None:
             print(f"    - Atlas PNG     : {Path(art.atlas_png_path).as_posix()}")
         print("  [OK] Ekstraksi struktur & grid S1-S5 berhasil (2 file artefak pratinjau tersimpan).")
     else:
-        print(f"  Nilai S1    : {sf.s1_density.value} | Artefak: {art}")
+        print(f"  Kepadatan motif (S1) : {sf.s1_density.value} ({sf.s1_density.status.value}) | Artefak: {art}")
         print("  [OK] Tahap 5 selesai (fitur struktural memang tidak berlaku untuk modul ini).")
 
 
@@ -872,7 +945,8 @@ def stage_6(pair: dict[str, Any]) -> None:
 def stage_7(pair: dict[str, Any]) -> None:
     _print_stage_header("7", pair)
     out_root = Path(pair["output_root"])
-    db_path = out_root / "ulograph.duckdb"
+    db_path = Path(pair["shared_duckdb"])
+    db_path.parent.mkdir(parents=True, exist_ok=True)
     fp, profile_path = run_extraction_pipeline(
         image_path=ensure_image_path(pair),
         design_id=pair["design_id"],
@@ -896,11 +970,19 @@ def stage_7(pair: dict[str, Any]) -> None:
     db.close()
     s1_ok = fp.check_derived_s1_s2h_consistency()
     s1_txt = "[OK] Konsisten (lulus toleransi 0.001)" if s1_ok is True else ("- (tidak berlaku)" if s1_ok is None else "[PERINGATAN] Selisih di atas toleransi")
-    print(f"  Profile JSON : {profile_path}")
-    print(f"  Versi desain : {vers}")
-    print(f"  Tabel DuckDB : {counts}")
-    print(f"  Cek S1-S2h   : {s1_txt}")
-    print("  [OK] Feature Profile JSON & tabel DuckDB berhasil disimpan.")
+    print(f"  Profile JSON   : {profile_path.as_posix()}")
+    dg = fp.design_elements.digital_grid
+    if dg.grid_file_path:
+        print(f"  Grid JSON      : {Path(dg.grid_file_path).as_posix()} (SHA={(dg.grid_file_sha256 or '-')[:12]}...)")
+    art_ref = getattr(fp.design_elements.motif_detail, "artifact", None)
+    if art_ref is not None:
+        print(f"  Artefak JSON   : {Path(art_ref.components_json_path).as_posix()}")
+        print(f"  Artefak Atlas  : {Path(art_ref.atlas_png_path).as_posix()}")
+    print(f"  DuckDB Terpadu : {db_path.as_posix()}")
+    print(f"  Versi desain   : {vers}")
+    print(f"  Total DuckDB   : {counts}")
+    print(f"  Cek S1-S2h     : {s1_txt}")
+    print("  [OK] Feature Profile JSON & database DuckDB terpadu berhasil diperbarui.")
 
 
 def _load_weaver_verification_from_csv(csv_path: Path, design_id: str, prefix: str) -> dict[str, Any] | None:
@@ -934,15 +1016,26 @@ def _load_weaver_verification_from_csv(csv_path: Path, design_id: str, prefix: s
 _KG_CACHE: dict[str, UloGraphKG] = {}
 
 
+def _release_kg_cache() -> None:
+    """Lepaskan seluruh handle Oxigraph/RocksDB segera agar tidak menahan file LOCK di Windows."""
+    import gc
+
+    _KG_CACHE.clear()
+    gc.collect()
+
+
 def _get_kg(pair: dict[str, Any]) -> UloGraphKG:
     out_root = Path(pair["output_root"])
-    store_dir = out_root / "oxigraph_db"
+    store_dir = Path(pair["shared_oxigraph_dir"])
+    store_dir.parent.mkdir(parents=True, exist_ok=True)
     cache_key = str(store_dir.resolve())
     if cache_key not in _KG_CACHE:
         _KG_CACHE[cache_key] = UloGraphKG(
             store_dir=store_dir,
             reports_dir=out_root / "shacl_reports",
         )
+    else:
+        _KG_CACHE[cache_key].reports_dir = out_root / "shacl_reports"
     return _KG_CACHE[cache_key]
 
 
@@ -1063,13 +1156,156 @@ def stage_8(pair: dict[str, Any]) -> None:
         stem=f"ulograph_knowledge_graph_{pair['design_id']}",
     )
     print(f"  [OK EXPORT] {trig_p} | {ttl_p}")
+    _render_oxigraph_ascii_graph(kg, pair, trig_path=trig_p, ttl_path=ttl_p)
+
+
+def _render_oxigraph_ascii_graph(
+    kg: UloGraphKG,
+    pair: dict[str, Any],
+    trig_path: Path | None = None,
+    ttl_path: Path | None = None,
+) -> None:
+    """Menampilkan visualisasi struktur graf Oxigraph (ASCII tree) lengkap dengan bukti file, warna, & klaim budaya."""
+    did = pair["design_id"]
+    ox_path = Path(pair["shared_oxigraph_dir"]).as_posix()
+    total_quads = len(kg.store)
+    ulo_ns = str(ULO)
+    design_rows = kg.run_sparql(
+        f"PREFIX ulo: <{ulo_ns}> SELECT (COUNT(DISTINCT ?d) AS ?n) WHERE {{ ?d a ulo:DesignImage . }}"
+    )
+    total_designs = int(design_rows[0]["n"]) if design_rows else 0
+
+    bundle = kg.fetch_worksheet_bundle(did)
+    hdr = bundle.get("header", {})
+    feats = bundle.get("features", {})
+    lajurs = bundle.get("lajurs", [])
+    motifs = bundle.get("motifs", [])
+    palette = bundle.get("palette", [])
+
+    # Tarik bukti klaim budaya nyata yang terhubung ke jenis ulos desain ini
+    claim_rows = kg.run_sparql(
+        f"""
+        PREFIX ulo: <{ulo_ns}>
+        PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        SELECT ?cid ?st ?orig ?cat ?stmt WHERE {{
+            ?c a ulo:CulturalClaim ;
+               ulo:claimId ?cid ;
+               ulo:claimStatus ?st ;
+               ulo:claimCategory ?cat ;
+               ulo:claimStatement ?stmt ;
+               ulo:aboutUlosType ?ut .
+            ?ut rdfs:label ?lbl .
+            OPTIONAL {{ ?c ulo:claimOrigin ?orig . }}
+            FILTER(LCASE(STR(?lbl)) = "{pair['ulos_type'].lower()}")
+        }} ORDER BY ?cid
+        """
+    )
+
+    def _fmt_f(code: str, display: str | None = None) -> str:
+        lbl = display or code
+        f = feats.get(code)
+        if not f:
+            return f"{lbl}=-"
+        val = f.get("featureValue")
+        st = f.get("recoverabilityStatus", "-")
+        if val is None or val == "":
+            return f"{lbl}={st}"
+        try:
+            num = float(val)
+            num_s = f"{int(num)}" if num.is_integer() and lbl == "S4" else f"{num:.3f}"
+            return f"{lbl}={num_s}({st[:3]})"
+        except (TypeError, ValueError):
+            return f"{lbl}={val}"
+
+    struct_specs = [
+        ("S1", "Kepadatan motif (S1)"),
+        ("S2h", "Ketebalan garis horizontal (S2h)"),
+        ("S2v", "Ketebalan garis vertikal (S2v)"),
+        ("S3h", "Periodisitas horizontal (S3h)"),
+        ("S3v", "Periodisitas vertikal (S3v)"),
+        ("S4_count", "Jumlah komponen motif (S4_count)"),
+        ("S4_small_ratio", "Proporsi motif kecil (S4_small_ratio)"),
+        ("S4_shape_diversity", "Keragaman bentuk motif (S4_shape_diversity)"),
+        ("S5_unique_row_ratio", "Rasio baris unik (S5_unique_row_ratio)"),
+        ("S5_hamming", "Rata-rata jarak Hamming antarbaris (S5_hamming)"),
+    ]
+
+    prof_iri = str(hdr.get("profile", "-")).split("/")[-1]
+    act_iri = str(hdr.get("activity", "-")).split("/")[-1]
+    grid_st = hdr.get("gridStatus") or "-"
+    grid_file = Path(str(hdr["gridFilePath"])).name if hdr.get("gridFilePath") else "-"
+    grid_sha = (hdr.get("gridFileSha256") or "-")[:12]
+    art_json = Path(str(hdr["componentsJsonPath"])).name if hdr.get("componentsJsonPath") else "-"
+    art_png = Path(str(hdr["atlasPngPath"])).name if hdr.get("atlasPngPath") else "-"
+    art_sha = (hdr.get("artifactSha256") or "-")[:12]
+    img_name = Path(pair["image_path"]).name
+    img_sha = (hdr.get("imageSha256") or "-")[:12]
+    verified = hdr.get("isTypeVerified")
+    ver_txt = "Terverifikasi 2 Penenun" if str(verified).lower() == "true" else "Belum diverifikasi penenun"
+
+    print("\n  --- VISUALISASI GRAF OXIGRAPH (BUKTI DATA NYATA) ---")
+    print(f"  Store Terpadu : {ox_path} (Total Desain: {total_designs} | Total Quad: {total_quads})")
+    print(f"  [ulo:DesignImage] data:image/{did}  (Ulos={pair['ulos_type']} | Modul={pair['module_function']})")
+    print(f"   |-- Berkas Gambar       --> {img_name} ({Path(pair['image_path']).as_posix()} | SHA={img_sha}...)")
+    print(f"   |-- prov:wasGeneratedBy --> [ulo:ExtractionActivity] {act_iri}")
+    print(f"   |-- ulo:hasProfile      --> [ulo:FeatureProfile] {prof_iri}")
+    print("   |    |-- Struktur (S1–S5):")
+    for fcode, flabel in struct_specs:
+        fobj = feats.get(fcode)
+        if not fobj:
+            continue
+        fval = fobj.get("featureValue")
+        fst = fobj.get("recoverabilityStatus", "-")
+        if fval is None or fval == "":
+            val_disp = fst
+        else:
+            try:
+                num = float(fval)
+                num_s = f"{int(num)}" if num.is_integer() and fcode == "S4_count" else f"{num:.4f}"
+                val_disp = f"{num_s} ({fst})"
+            except (TypeError, ValueError):
+                val_disp = f"{fval} ({fst})"
+        print(f"   |    |    * {flabel:<48} : {val_disp}")
+    if palette:
+        print(f"   |    |-- Warna Terhubung : {len(palette)} swatch (katalog configs/palette_ditenun.json):")
+        for sw in palette[:5]:
+            cands = sw.get("candidates") or []
+            if cands:
+                top = cands[0]
+                eq_list = top.get("equivalent_codes") or []
+                eq_txt = f" [={','.join(eq_list)}]" if eq_list else ""
+                cand_txt = f"-> {top['palette_code']}{eq_txt} (dE00={top['delta_e00']})"
+            else:
+                cand_txt = "-> -"
+            print(f"   |    |    * {sw['hex_code']} ({sw['area_ratio']*100:.1f}%) {cand_txt}")
+    else:
+        yp = pair.get("yarn_palette_codes") or []
+        yp_txt = f" | Palet benang lembar: {', '.join(yp)} (configs/palette_ditenun.json)" if yp else ""
+        print(f"   |    |-- Warna Terhubung : not_applicable (Modul Lidi / grayscale){yp_txt}")
+    print(f"   |    |-- Grid & Artefak  : {len(lajurs)} lajur | {len(motifs)} motif | Grid={grid_st}")
+    if grid_file != "-":
+        print(f"   |    |    * Grid File    : {grid_file} (SHA={grid_sha}...)")
+    if art_json != "-":
+        print(f"   |    |    * Artefak Motif: {art_json} & {art_png} (SHA={art_sha}...)")
+    print(f"   |-- ulo:aboutUlosType   --> [ulo:UlosType] {pair['ulos_type']}")
+    print(f"   |    `-- Korpus Budaya   : {len(claim_rows)} klaim terhubung (sumber: {Path(pair['claims_file']).as_posix()}):")
+    for cr in claim_rows[:3]:
+        stmt = str(cr.get("stmt", ""))
+        snip = (stmt[:78] + "...") if len(stmt) > 81 else stmt
+        print(f"   |         * [{cr['cid']}] ({cr['st']} | asal={cr.get('orig') or '-'} | {cr['cat']}): {snip}")
+    if not claim_rows:
+        print("   |         * (belum ada klaim budaya untuk jenis ulos ini)")
+    print(f"   |-- Verifikasi Penenun  --> {ver_txt}")
+    if ttl_path and trig_path:
+        print(f"   `-- Ekspor Fisik RDF    --> {ttl_path.name} & {trig_path.name}")
+    print("  ----------------------------------------------------")
 
 
 def stage_9(pair: dict[str, Any]) -> None:
     _print_stage_header("9", pair)
-    ox_dir = Path(pair["output_root"]) / "oxigraph_db"
+    ox_dir = Path(pair["shared_oxigraph_dir"])
     if not ox_dir.exists() or not any(ox_dir.iterdir()):
-        print(f"  [PERINGATAN] Knowledge Graph belum dibangun di {ox_dir.as_posix()}. Jalankan Tahap 8 dahulu.")
+        print(f"  [PERINGATAN] Knowledge Graph terpadu belum dibangun di {ox_dir.as_posix()}. Jalankan Tahap 8 dahulu.")
         return
     kg = _get_kg(pair)
     qroot = Path("knowledge_graph_assets/queries")
@@ -1093,6 +1329,17 @@ def stage_9(pair: dict[str, Any]) -> None:
     if pc_rows:
         pc = pc_rows[0]
         print(f"  ProvComp (P.3.4)       -> {pc['traceableEntities']}/{pc['totalEntities']} = {float(pc['provComp']):.2f}")
+
+    # Tampilkan bukti cuplikan hasil kueri nyata (desain & klaim budaya di Oxigraph)
+    cq1_rows = kg.run_sparql((qroot / "visual_cq/cq1.rq").read_text(encoding="utf-8"))
+    if cq1_rows:
+        d_ids = [str(r.get("designId", "-")) for r in cq1_rows[-5:]]
+        print(f"  Bukti Desain di KG     : {len(cq1_rows)} desain (terbaru: {', '.join(d_ids)})")
+    cb1_rows = kg.run_sparql((qroot / "cultural_cb/cb1.rq").read_text(encoding="utf-8"))
+    if cb1_rows:
+        c_list = [f"{r.get('claimId')}({r.get('ulosLabel')}/{r.get('status')})" for r in cb1_rows[:5]]
+        print(f"  Bukti Klaim di KG      : {', '.join(c_list)}")
+    print("  [OK] 16 kueri SPARQL & audit provenance selesai dijalankan.")
 
 
 def _print_worksheet_summary(pdf_path: Path, trace_path: Path, pair: dict[str, Any], pages: int) -> None:
@@ -1160,9 +1407,9 @@ def _prompt_view_worksheet(pdf_path: Path, trace_path: Path, pair: dict[str, Any
 
 def stage_10(pair: dict[str, Any]) -> None:
     _print_stage_header("10", pair)
-    ox_dir = Path(pair["output_root"]) / "oxigraph_db"
+    ox_dir = Path(pair["shared_oxigraph_dir"])
     if not ox_dir.exists() or not any(ox_dir.iterdir()):
-        print(f"  [PERINGATAN] Knowledge Graph belum dibangun di {ox_dir.as_posix()}. Jalankan Tahap 8 dahulu sebelum mencetak PDF.")
+        print(f"  [PERINGATAN] Knowledge Graph terpadu belum dibangun di {ox_dir.as_posix()}. Jalankan Tahap 8 dahulu sebelum mencetak PDF.")
         return
     assert compress_lidi_rle([1, 1, 0, 0] * 8) == "(2 tinggal 2) \u00d78"
     assert compress_lidi_rle([0, 0] + [1, 1, 0, 0] * 7 + [1, 1]) == "tinggal 2, (2 tinggal 2) \u00d77, 2"
@@ -1184,6 +1431,7 @@ def stage_10(pair: dict[str, Any]) -> None:
     print(f"  PDF        : {pdf_path} ({pages} halaman)")
     print(f"  Trace IRI  : {trace_path}")
     print(f"  Worksheet  : {rec.worksheet_id} (prev={rec.previous_version_iri})")
+    _release_kg_cache()
     _prompt_view_worksheet(pdf_path, trace_path, pair, pages)
 
 
@@ -1201,6 +1449,7 @@ def main() -> None:
         help="Tindakan bila versi sudah ada: ask (tanya di terminal), new (versi baru), overwrite (timpa semua), delete (hapus)",
     )
     parser.add_argument("--use-active", action="store_true", help="Langsung pakai active_pair di YAML tanpa menu interaktif")
+    parser.add_argument("--isolated-db", action="store_true", help="Gunakan DuckDB & Oxigraph terpisah di dalam folder vN (bukan database terpadu)")
     parser.add_argument("--set-active", default=None, help="Perbarui active_pair di configs/input_pairs.yaml lalu keluar")
     parser.add_argument("--page-size", type=int, default=5, help="Jumlah pasangan per halaman pada menu interaktif (1-5)")
     parser.add_argument("--list", action="store_true", help="Tampilkan daftar pasangan data")
@@ -1224,7 +1473,12 @@ def main() -> None:
         return
 
     stage_arg = "all" if args.run_all else (args.stage or "all")
-    stage_label = "SEMUA TAHAP (1-10)" if stage_arg == "all" else STAGE_TITLES.get(stage_arg, f"Tahap {stage_arg}")
+    if stage_arg == "9" and not ENABLE_STAGE_9:
+        print(f"[NONAKTIF] {STAGE_TITLES['9']} sedang dinonaktifkan sementara (ENABLE_STAGE_9 = False).")
+        return
+    stage_label = "SEMUA TAHAP (1-8, 10)" if (stage_arg == "all" and not ENABLE_STAGE_9) else (
+        "SEMUA TAHAP (1-10)" if stage_arg == "all" else STAGE_TITLES.get(stage_arg, f"Tahap {stage_arg}")
+    )
 
     selected_pair_key = args.pair
     # Tahap 1, 2, 3 adalah pengecekan global (lingkungan, katalog, skema) -> langsung jalan tanpa menu pilih pasangan
@@ -1250,9 +1504,13 @@ def main() -> None:
         on_exists=args.on_exists,
         stage_arg=stage_arg,
         catalog=catalog,
+        isolated_db=args.isolated_db,
     )
     if pair is None:
         return
+    if args.isolated_db:
+        pair["shared_duckdb"] = str(Path(pair["output_root"]) / "ulograph.duckdb")
+        pair["shared_oxigraph_dir"] = str(Path(pair["output_root"]) / "oxigraph_db")
     print(f"[PASANGAN] {key} | design_id={pair['design_id']} | output={pair['output_root']}")
     print(f"           {pair['description']}\n")
 
@@ -1271,6 +1529,9 @@ def main() -> None:
 
     if stage_arg == "all":
         for k in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "10"):
+            if k == "9" and not ENABLE_STAGE_9:
+                print(f"[LEWATI] {STAGE_TITLES['9']} dinonaktifkan sementara.\n")
+                continue
             handlers[k]()
             print()
     elif stage_arg in handlers:

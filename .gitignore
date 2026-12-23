@@ -35,9 +35,12 @@ data/inputs/group_b/*
 # 3. Seluruh keluaran tergenerasi sistem
 data/outputs/*
 !data/outputs/runs/
+!data/outputs/shared/
 !data/outputs/selftest/
 data/outputs/runs/*
 !data/outputs/runs/.gitkeep
+data/outputs/shared/*
+!data/outputs/shared/.gitkeep
 data/outputs/selftest/*
 !data/outputs/selftest/.gitkeep
 data/outputs/*.duckdb

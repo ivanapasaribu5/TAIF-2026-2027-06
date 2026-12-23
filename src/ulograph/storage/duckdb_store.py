@@ -277,6 +277,24 @@ class DuckDBStore:
                 ],
             )
 
+    def delete_design(self, design_id: str) -> int:
+        """Hapus seluruh baris milik satu design_id di semua tabel DuckDB (untuk timpa/hapus versi)."""
+        total_deleted = 0
+        for tbl in (
+            "designs",
+            "extraction_runs",
+            "feature_values",
+            "palette_colors",
+            "lajurs",
+            "motifs",
+            "robustness_results",
+        ):
+            cnt = int(self.con.execute(f"SELECT COUNT(*) FROM {tbl} WHERE design_id = ?", [design_id]).fetchone()[0])
+            if cnt > 0:
+                self.con.execute(f"DELETE FROM {tbl} WHERE design_id = ?", [design_id])
+                total_deleted += cnt
+        return total_deleted
+
     def insert_robustness_rows(self, rows: list[tuple[Any, ...]]) -> None:
         if not rows:
             return
